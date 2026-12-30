@@ -19,7 +19,7 @@ header { display:flex; flex-wrap:wrap; align-items:center; gap:8px 18px; padding
 .vollbild header { padding-top:calc(8px + max(26px,env(safe-area-inset-top))); }
 h1 { font-size:21px; font-weight:700; letter-spacing:-.01em; } .gruppe { display:flex; gap:4px; align-items:center; } .rechts { margin-left:auto; }
 button { font:inherit; font-size:15px; color:inherit; background:none; border:1px solid transparent; border-radius:8px; min-height:44px; min-width:44px; padding:0 11px; display:inline-flex; align-items:center; justify-content:center; gap:7px; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
-button:hover { background:var(--hell); } button:disabled { opacity:.35; cursor:default; background:none; } button svg { width:22px; height:22px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+@media (hover:hover) { button:hover { background:var(--hell); } } button:disabled { opacity:.35; cursor:default; background:none; } button svg { width:22px; height:22px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 button[aria-pressed=true] { background:var(--blau); color:#fff; } .haupt { background:var(--blau); color:#fff; font-weight:600; } .haupt:hover { background:var(--blaudunkel); } .haupt:disabled { background:var(--blau); } .dunkel .haupt:hover:enabled { background:#4d9fd9; }
 :focus-visible { outline:3px solid var(--blaudunkel); outline-offset:1px; }
 #flaeche { position:relative; flex:1; min-height:0; overflow:hidden; background:#fff; } #blatt { position:absolute; inset:0; width:100%; height:100%; touch-action:none; display:block; } #blatt.zeichnen { cursor:crosshair; }
@@ -179,6 +179,19 @@ function setzeRechteck(D, f, x, y, b, h) { // samt Inhalt
   const sx = b / f.b, sy = h / f.h, a = { ...f };
   for (const k of kinder(D, f.id)) { const nx = x + (k.x - a.x) * sx, ny = y + (k.y - a.y) * sy; if (k.art === 'r') setzeRechteck(D, k, nx, ny, k.b * sx, k.h * sy); else verschiebe(D, [k.id], nx + k.b * (sx - 1) / 2 - k.x, ny + k.h * (sy - 1) / 2 - k.y); }
   Object.assign(f, { x, y, b, h });
+}
+/* Füllen die inneren Rechtecke p aus (ringsum höchstens 20 Rand, kein Text daneben)? Dann wachsen und schrumpfen sie mit */
+function gefuellt(D, p) {
+  const k = kinder(D, p.id); if (p.art !== 'r' || p.text || !k.length || k.some(c => c.art !== 'r') || k.length > 1 && !reihung(D, p)) return null;
+  const l = Math.min(...k.map(c => c.x)) - p.x, o = Math.min(...k.map(c => c.y)) - p.y, r = p.x + p.b - Math.max(...k.map(c => c.x + c.b)), u = p.y + p.h - Math.max(...k.map(c => c.y + c.h));
+  return [l, o, r, u].every(w => w > -1.5 && w <= 20) ? { k, l, o, r, u } : null;
+}
+/* Rechteck auf neue Lage und Größe bringen; ein ausgefülltes behält dabei seinen Rand */
+function aendereGroesse(D, p, x, y, b, h) {
+  const g = gefuellt(D, p); if (!g) { Object.assign(p, { x, y, b, h }); return; }
+  const { k, l, o, r, u } = g, ab = p.b - l - r, ah = p.h - o - u, sx = Math.max(15 * k.length, b - l - r) / ab, sy = Math.max(15, h - o - u) / ah, ax = p.x + l, ay = p.y + o;
+  for (const c of k) { const n = [x + l + (c.x - ax) * sx, y + o + (c.y - ay) * sy, c.b * sx, c.h * sy]; if (gefuellt(D, c)) aendereGroesse(D, c, ...n); else setzeRechteck(D, c, ...n); }
+  Object.assign(p, { x, y, b: ab * sx + l + r, h: ah * sy + o + u });
 }
 /* Steht daneben Text des äußeren Rechtecks, würde ihn das Zentrieren in dieser Richtung verdecken */
 const kannMitte = (D, p, art) => !p.text || !(art === 'mitteX' ? 'lr' : 'ou').includes(textFeld(D, p).seite);
@@ -434,7 +447,7 @@ $('blatt').onpointermove = e => {
     verschiebe(D, wahl, dx, dy); tat.dx = dx; tat.dy = dy;
   } else if (tat.art === 'griff') {
     const g = tat.g, f = form(D, wahl[0]), l = linie(wahl[0]);
-    if (g.art === 'ecke') { const o = tat.fest, p = rasteOrt(q, new Set([f.id])); let b = p.x - o.x, h = p.y - o.y; if (f.art === 'k') { const s = Math.max(Math.abs(b), Math.abs(h)); b = b < 0 ? -s : s; h = h < 0 ? -s : s; hilfslinien = []; } Object.assign(f, { x: Math.min(o.x, o.x + b), y: Math.min(o.y, o.y + h), b: Math.max(10, Math.abs(b)), h: Math.max(10, Math.abs(h)) }); }
+    if (g.art === 'ecke') { tat.start ??= klon(D); D = klon(tat.start); const f = form(D, wahl[0]), o = tat.fest, p = rasteOrt(q, new Set([f.id])); let b = p.x - o.x, h = p.y - o.y; if (f.art === 'k') { const s = Math.max(Math.abs(b), Math.abs(h)); b = b < 0 ? -s : s; h = h < 0 ? -s : s; hilfslinien = []; } const neu = [Math.min(o.x, o.x + b), Math.min(o.y, o.y + h), Math.max(10, Math.abs(b)), Math.max(10, Math.abs(h))]; if (e.shiftKey) [f.x, f.y, f.b, f.h] = neu; else aendereGroesse(D, f, ...neu); }
     if (g.art === 'neu') { l.knicke.splice(g.i, 0, { ...q }); tat.g = { art: 'knick', i: g.i }; }
     if (tat.g.art === 'knick') { // an Nachbarpunkten und Formen ausrichten, damit rechte Winkel leicht gelingen
       const i = tat.g.i, ort = p => p.f !== undefined ? mitte(form(D, p.f)) : p, nb = [ort(l.knicke[i - 1] ?? l.von), ort(l.knicke[i + 1] ?? l.nach)], nah = 9 / V.z, x = raste([q.x], nb.map(p => p.x), nah), y = raste([q.y], nb.map(p => p.y), nah); l.knicke[i] = { x: x ? x.z : runde(q.x), y: y ? y.z : runde(q.y) }; hilfslinien = [...(x ? [{ x: x.z }] : []), ...(y ? [{ y: y.z }] : [])];
@@ -460,7 +473,7 @@ function hebe(e) {
     if (!t.weit) D.linien = D.linien.filter(o => o !== l); merke(); return;
   }
   if (t.art === 'zug' && t.weit) { for (const i of wahl) if (form(D, i)) ordneEin(D, i); merke(); return; }
-  if (t.art === 'griff' && t.weit) { const f = form(D, wahl[0]), l = linie(wahl[0]); if (f) { if (f.text) passeAn(D, f, mass); ordneEin(D, f.id, true); } else if (t.g.art === 'knick') { const ort = p => p.f !== undefined ? mitte(form(D, p.f)) : p, i = t.g.i; if (abstand(l.knicke[i], ort(l.knicke[i - 1] ?? l.von), ort(l.knicke[i + 1] ?? l.nach)) < 3) l.knicke.splice(i, 1); } merke(); return; }
+  if (t.art === 'griff' && t.weit) { const f = form(D, wahl[0]), l = linie(wahl[0]); if (f) { for (const i of familie(D, f.id).reverse()) { const k = form(D, i); if (k.text && (k === f || k.art === 'r')) passeAn(D, k, mass); } ordneEin(D, f.id, true); } else if (t.g.art === 'knick') { const ort = p => p.f !== undefined ? mitte(form(D, p.f)) : p, i = t.g.i; if (abstand(l.knicke[i], ort(l.knicke[i - 1] ?? l.von), ort(l.knicke[i + 1] ?? l.nach)) < 3) l.knicke.splice(i, 1); } merke(); return; }
   if (t.art === 'rahmen' && t.weit || t.art === 'schieben') { zeigeEigen(); zeichne(); return; }
   /* nur angetippt: zweimal schnell = beschriften, sonst eine Ebene tiefer auswählen */
   const jetzt = performance.now(), doppelt = tipp && jetzt - tipp.zeit < 400 && Math.hypot(e.clientX - tipp.x, e.clientY - tipp.y) < 12; tipp = doppelt ? null : { zeit: jetzt, x: e.clientX, y: e.clientY };
@@ -472,6 +485,20 @@ function zoome(f, cx, cy) { beendeText(); const r = $('blatt').getBoundingClient
 $('flaeche').addEventListener('wheel', e => { e.preventDefault(); if (e.ctrlKey || e.metaKey) zoome(Math.exp(-e.deltaY * .002), e.clientX, e.clientY); else { beendeText(); V.x += (e.shiftKey ? e.deltaY : e.deltaX) / V.z; V.y += (e.shiftKey ? 0 : e.deltaY) / V.z; zeichne(); } }, { passive: false });
 $('groesser').onclick = () => zoome(1.25); $('kleiner').onclick = () => zoome(.8);
 $('alles').onclick = () => { beendeText(); if (!D.formen.length && !D.linien.length) V = { x: 0, y: 0, z: 1 }; else { const g = grenzen(D, mass), r = $('blatt').getBoundingClientRect(), z = Math.max(.2, Math.min(1.5, (r.width - 90) / g.b, (r.height - 90) / g.h)); V = { z, x: g.x - (r.width / z - g.b) / 2, y: g.y - (r.height / z - g.h) / 2 }; } zeichne(); };
+
+/* ---------- Schaltflächen auf Tablets ----------
+   Safari meldet nach dem Ziehen einer Form beim nächsten Antippen keinen Klick. Bleibt er nach Finger oder Stift aus, lösen wir ihn selbst aus. */
+let druck = null, ersatz = null;
+addEventListener('pointerdown', e => { const b = e.target.closest?.('button'); druck = b && e.pointerType !== 'mouse' && e.isPrimary ? { b, id: e.pointerId, x: e.clientX, y: e.clientY } : null; }, true);
+addEventListener('pointerup', e => {
+  const d = druck; druck = null; if (!d || d.id !== e.pointerId || d.b.disabled || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12 || gezogen) return;
+  ersatz = { b: d.b, uhr: setTimeout(() => { const zeit = performance.now(); d.b.click(); ersatz = { b: d.b, zeit }; }, 120) };
+}, true);
+addEventListener('pointercancel', () => druck = null, true);
+addEventListener('click', e => {
+  if (!e.isTrusted || !ersatz) return; const { uhr, zeit, b } = ersatz; ersatz = null; if (uhr) clearTimeout(uhr);
+  if (zeit && performance.now() - zeit < 600 && b.contains(e.target)) { e.stopPropagation(); e.preventDefault(); } // kam doch noch, nicht doppelt ausführen
+}, true);
 
 /* ---------- Tastatur ---------- */
 addEventListener('keydown', e => {
