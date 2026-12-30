@@ -1,7 +1,7 @@
 // Aufruf: node --test tests/*.mjs
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
 const html = readFileSync(new URL('../dastrudraw.html', import.meta.url), 'utf8'), kern = html.match(/<script id="kern">([\s\S]*?)<\/script>/)[1];
-const K = new Function(kern + '\nreturn { leer, form, familie, kette, reihenfolge, ordneEin, verschiebe, loesche, kopiere, randpunkt, punkte, formAn, linieAn, zeilen, passeAn, alsSvg, ausSvg, raste, wegMitte, textFeld };')();
+const K = new Function(kern + '\nreturn { leer, form, familie, kette, reihenfolge, ordneEin, verschiebe, loesche, kopiere, randpunkt, punkte, formAn, linieAn, zeilen, passeAn, alsSvg, ausSvg, raste, wegMitte, textFeld, zielForm, richteAus };')();
 const mass = (t, g) => t.length * g * .5, F = (id, art, x, y, b, h, mehr = {}) => ({ id, art, x, y, b, h, text: '', gr: 16, linie: '#1d2433', fuell: '#ffffff', strich: false, in: null, ...mehr });
 const L = (id, von, nach, mehr = {}) => ({ id, von, nach, knicke: [], spitze: 'e', punkt: false, strich: false, linie: '#1d2433', text: '', gr: 16, ...mehr });
 const ungefaehr = (a, b) => assert.ok(Math.hypot(a.x - b.x, a.y - b.y) < .01, JSON.stringify([a, b]));
@@ -38,4 +38,21 @@ test('Oberfläche nennt keine Fachbegriffe, die in Prüfungen gefragt sind', () 
 test('Text im äußeren Rechteck steht neben dem inneren, beide wachsen gemeinsam', () => {
   const D = { formen: [F('p', 'r', 0, 0, 150, 40, { text: 'Donaudampfschifffahrt und mehr und mehr' }), F('a', 'r', 90, 0, 60, 40, { in: 'p' })], linien: [] }, [p, a] = D.formen; assert.equal(K.textFeld(D, p).seite, 'l'); K.passeAn(D, p, mass);
   const s = K.textFeld(D, p); assert.equal(s.seite, 'l'); assert.ok(s.b >= mass('Donaudampfschifffahrt', 16) + 12); assert.equal(a.x + a.b, p.x + p.b); assert.equal(a.h, p.h); assert.equal(a.y, p.y); assert.ok(p.h > 40);
+});
+test('Zwei Felder mit Rand im Rechteck: beide wachsen, der Abstand bleibt', () => {
+  const D = { formen: [F('p', 'r', 0, 0, 240, 100), F('a', 'r', 10, 10, 120, 80, { in: 'p', text: 'Hier könnte Ihre Werbung stehen und noch viel mehr Text Unterhaltungsprogramm' }), F('z', 'r', 130, 10, 100, 80, { in: 'p', text: 'Zeiger' })], linien: [] }, [p, a, z] = D.formen;
+  K.passeAn(D, a, mass); assert.ok(a.h > 80 && a.b > 120); assert.equal(z.h, a.h); assert.equal(z.y, a.y); assert.equal(z.x, a.x + a.b); assert.equal(z.b, 100); assert.equal(p.y + p.h - a.y - a.h, 10); assert.equal(p.x + p.b - z.x - z.b, 10); assert.equal(p.x, 0);
+});
+test('Zeilen untereinander rücken nach unten und werden gemeinsam breiter', () => {
+  const D = { formen: [F('p', 'r', 0, 0, 100, 90), F('a', 'r', 0, 0, 100, 30, { in: 'p', text: 'Donaudampfschifffahrt mit Kapitän' }), F('b', 'r', 0, 30, 100, 30, { in: 'p' }), F('c', 'r', 0, 60, 100, 30, { in: 'p' })], linien: [] }, [p, a, b, c] = D.formen;
+  K.passeAn(D, a, mass); assert.equal(b.y, a.h); assert.equal(c.y, a.h + 30); assert.equal(b.h, 30); assert.deepEqual([b.b, c.b, p.b], [a.b, a.b, a.b]); assert.equal(p.h, a.h + 60);
+});
+test('Linien zielen auf das äußere Rechteck, Kreise in Rahmen bleiben Ziel', () => {
+  const D = { formen: [F('p', 'r', 0, 0, 100, 40), F('a', 'r', 0, 0, 50, 40, { in: 'p' }), F('b', 'r', 50, 0, 50, 40, { in: 'p' }), F('q', 'r', 200, 0, 100, 100), F('k', 'k', 210, 10, 40, 40, { in: 'q' })], linien: [] }, f = i => K.form(D, i);
+  assert.equal(K.zielForm(D, f('a'), 'k').id, 'p'); assert.equal(K.zielForm(D, f('a'), undefined).id, 'p'); assert.equal(K.zielForm(D, f('k'), 'b').id, 'k'); assert.equal(K.zielForm(D, f('a'), 'b').id, 'a'); assert.equal(K.zielForm(D, null), null);
+});
+test('Ausrichten und Verteilen', () => {
+  const D = { formen: [F('a', 'r', 0, 0, 100, 40), F('b', 'r', 110, 17, 50, 60), F('i', 'r', 110, 17, 20, 60, { in: 'b' }), F('c', 'r', 400, 5, 100, 40)], linien: [] }, [a, b, i, c] = D.formen, ids = ['c', 'a', 'b', 'i'];
+  K.richteAus(D, ids, 'zeile'); assert.deepEqual([a.y, b.y, i.y, c.y], [0, -10, -10, 0]); K.richteAus(D, ids, 'waagrecht'); assert.equal(b.x - 100, c.x - b.x - 50); assert.equal(i.x, b.x); assert.deepEqual([a.x, c.x], [0, 400]);
+  K.richteAus(D, ids, 'spalte'); assert.equal(new Set([a, b, c].map(f => f.x + f.b / 2)).size, 1);
 });

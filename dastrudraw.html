@@ -52,7 +52,7 @@ footer { display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px 18
    Zeichnung: { formen, linien }
    Form: { id, art: r (Rechteck) | k (Kreis) | t (Text), x, y, b, h, text, gr, linie, fuell, strich, in: id der umgebenden Form oder null }
    Linie: { id, von, nach: { f: Form-id } oder { x, y }, knicke: [{x, y}], spitze: '' | 'e' | 'be', punkt, strich, linie, text, gr } */
-const leer = () => ({ formen: [], linien: [] }), SCHWARZ = '#1d2433';
+const leer = () => ({ formen: [], linien: [] }), SCHWARZ = '#1d2433', GR = 20; // GR: normale Schriftgröße
 const form = (D, id) => D.formen.find(f => f.id === id);
 const mitte = f => ({ x: f.x + f.b / 2, y: f.y + f.h / 2 });
 const enthaelt = (a, b) => a.x <= b.x + 1 && a.y <= b.y + 1 && a.x + a.b >= b.x + b.b - 1 && a.y + a.h >= b.y + b.h - 1 && a.b * a.h > b.b * b.h;
@@ -129,10 +129,22 @@ function textFeld(D, f) {
   return [{ x: f.x, y: f.y, b: l - f.x, h: f.h, seite: 'l' }, { x: r, y: f.y, b: f.x + f.b - r, h: f.h, seite: 'r' }, { x: f.x, y: f.y, b: f.b, h: o - f.y, seite: 'o' }, { x: f.x, y: u, b: f.b, h: f.y + f.h - u, seite: 'u' }].reduce((a, b) => b.b * b.h > a.b * a.h + 1 ? b : a);
 }
 const textBreite = (D, f) => f.art === 't' ? Infinity : f.art === 'k' ? f.b * .84 : Math.max(10, textFeld(D, f).b - 12);
-/* Rechteck p höher oder breiter machen; Inneres, das über die ganze Höhe oder Breite geht, wächst mit */
-function dehne(D, p, x, y, b, h) {
-  for (const k of kinder(D, p.id)) { const ganzH = Math.abs(k.y - p.y) < 1 && Math.abs(k.y + k.h - p.y - p.h) < 1, ganzB = Math.abs(k.x - p.x) < 1 && Math.abs(k.x + k.b - p.x - p.b) < 1; if (k.art === 'r' && ganzH && h > p.h) dehne(D, k, k.x, y, k.b, h); if (k.art === 'r' && ganzB && b > p.b) dehne(D, k, x, k.y, b, k.h); }
-  Object.assign(p, { x, y, b, h });
+/* Rechteck p nach rechts und unten vergrößern. Inneres, das ringsum am Rand anliegt (auch mit gleichem Abstand), wächst mit */
+function dehne(D, p, db, dh) {
+  const rand = (a, b) => Math.abs(a - b) < 1.5 && a < 16;
+  for (const k of kinder(D, p.id)) if (k.art === 'r') { const h = rand(k.y - p.y, p.y + p.h - k.y - k.h) ? dh : 0, b = rand(k.x - p.x, p.x + p.b - k.x - k.b) ? db : 0; if (h || b) dehne(D, k, b, h); }
+  p.b += db; p.h += dh;
+}
+/* Form im Verbund vergrößern: Felder derselben Reihe oder Spalte wachsen mit, was dahinter oder darunter liegt, rückt weiter,
+   das umgebende Rechteck behält seinen Innenabstand */
+function wachse(D, f, db, dh) {
+  if (db <= 0 && dh <= 0) return; const p = form(D, f.in), a = { ...f }, alle = p ? kinder(D, p.id) : [], rechts = () => Math.max(...alle.map(k => k.x + k.b)), unten = () => Math.max(...alle.map(k => k.y + k.h)); if (!p) { dehne(D, f, db, dh); return; }
+  const r = rechts(), u = unten(), gleich = (x, y) => Math.abs(x - y) < 1.5; dehne(D, f, db, dh);
+  for (const k of alle) if (k !== f) {
+    const daneben = k.x >= a.x + a.b - 1.5, darunter = k.y >= a.y + a.h - 1.5, reihe = k.art === 'r' && gleich(k.y, a.y) && gleich(k.h, a.h), spalte = k.art === 'r' && gleich(k.x, a.x) && gleich(k.b, a.b);
+    dehne(D, k, spalte ? db : 0, reihe ? dh : 0); verschiebe(D, [k.id], daneben ? db : 0, darunter ? dh : 0);
+  }
+  wachse(D, p, Math.max(0, rechts() - r), Math.max(0, unten() - u));
 }
 /* Form so weit vergrößern, dass der Text hineinpasst; umgebende Rechtecke wachsen mit */
 function passeAn(D, f, mass) {
@@ -140,12 +152,24 @@ function passeAn(D, f, mass) {
   if (f.art === 't') { const z = f.text.split('\n'); f.b = Math.max(20, ...z.map(t => mass(t, f.gr) + 8)); f.h = z.length * zh + 6; f.x = m.x - f.b / 2; f.y = m.y - f.h / 2; }
   else if (f.art === 'k' && f.text) { let d = f.b; for (; d < 2000; d += 4) { const z = zeilen(f.text, d * .84, f.gr, mass), h = z.length * zh; if (z.every((t, i) => Math.hypot(mass(t, f.gr) / 2, Math.max(Math.abs(i * zh - h / 2), Math.abs((i + 1) * zh - h / 2)) * .8) <= d / 2 - 2)) break; } f.b = f.h = d; f.x = m.x - d / 2; f.y = m.y - d / 2; }
   else if (f.text) {
-    const s = textFeld(D, f), db = Math.max(0, Math.ceil(wort + 13 - s.b)), frei = f.in === null && !s.seite, innen = kinder(D, f.id).map(k => k.id);
-    if (db) { if (s.seite === 'l') verschiebe(D, innen, db, 0); dehne(D, f, frei ? f.x - db / 2 : f.x, f.y, f.b + db, f.h); }
-    const dh = Math.max(0, Math.ceil(zeilen(f.text, s.b + db - 12, f.gr, mass).length * zh + 8 - s.h));
-    if (dh) { if (s.seite === 'o') verschiebe(D, innen, 0, dh); dehne(D, f, f.x, f.y, f.b, f.h + dh); }
+    const s = textFeld(D, f), db = Math.max(0, Math.ceil(wort + 13 - s.b)), innen = kinder(D, f.id).map(k => k.id), dh = Math.max(0, Math.ceil(zeilen(f.text, s.b + db - 12, f.gr, mass).length * zh + 8 - s.h));
+    if (s.seite === 'l') verschiebe(D, innen, db, 0); if (s.seite === 'o') verschiebe(D, innen, 0, dh); wachse(D, f, db, dh); if (f.in === null && !s.seite) f.x -= db / 2; return;
   }
-  for (let k = f, p = form(D, f.in); p; k = p, p = form(D, p.in)) { const x = Math.min(p.x, k.x), y = Math.min(p.y, k.y), r = Math.max(p.x + p.b, k.x + k.b), u = Math.max(p.y + p.h, k.y + k.h); if (x < p.x || y < p.y || r > p.x + p.b || u > p.y + p.h) dehne(D, p, x, y, r - x, u - y); }
+  for (let k = f, p = form(D, f.in); p; k = p, p = form(D, p.in)) { // Kreise und freier Text wachsen um ihre Mitte
+    const l = Math.min(0, k.x - p.x), o = Math.min(0, k.y - p.y); p.x += l; p.y += o; p.b = Math.max(p.b - l, k.x + k.b - p.x); p.h = Math.max(p.h - o, k.y + k.h - p.y);
+  }
+}
+
+/* Ziel einer Linie: Wer auf ein Rechteck in einem Rechteck zeigt, meint das äußere. Ausnahme: Die Linie beginnt selbst darin */
+function zielForm(D, f, von) { if (!f || f.art === 'k') return f; const start = von === undefined ? [] : kette(D, von); let z = f; for (let p = form(D, f.in); p && !start.includes(p.id); p = form(D, p.in)) z = p; return z; }
+
+/* ---------- Ausrichten: art 'zeile' | 'spalte' (Mitten auf eine Linie, die vorderste Form bleibt), 'waagrecht' | 'senkrecht' (gleiche Lücken, die äußeren bleiben) ---------- */
+function aussen(D, ids) { return ids.filter(i => form(D, i) && !kette(D, i).slice(0, -1).some(p => ids.includes(p))).map(i => form(D, i)); }
+function richteAus(D, ids, art) {
+  const l = aussen(D, ids), quer = art === 'zeile' || art === 'waagrecht', [a, b] = quer ? ['x', 'b'] : ['y', 'h']; if (l.length < 2) return;
+  l.sort((f, g) => f[a] + f[b] / 2 - g[a] - g[b] / 2); const m = mitte(l[0]);
+  if (art === 'zeile') for (const f of l) verschiebe(D, [f.id], 0, m.y - mitte(f).y); else if (art === 'spalte') for (const f of l) verschiebe(D, [f.id], m.x - mitte(f).x, 0);
+  else { const n = l.at(-1), luecke = (n[a] + n[b] - l[0][a] - l.reduce((s, f) => s + f[b], 0)) / (l.length - 1); let p = l[0][a]; for (const f of l) { const d = p - f[a]; verschiebe(D, [f.id], quer ? d : 0, quer ? 0 : d); p += f[b] + luecke; } }
 }
 
 /* ---------- Ausgabe ---------- */
@@ -165,7 +189,7 @@ function linieSvg(D, l) {
 }
 const inhalt = (D, mass) => reihenfolge(D).map(f => formSvg(D, f, mass)).join('') + D.linien.map(l => linieSvg(D, l)).join('');
 function grenzen(D, mass) {
-  const p = [...D.formen.flatMap(f => { const w = 0; return [{ x: f.x - w, y: f.y }, { x: f.x + f.b + w, y: f.y + f.h }]; }), ...D.linien.flatMap(l => { const q = punkte(D, l), m = wegMitte(q), w = l.text ? Math.max(...l.text.split('\n').map(t => mass(t, l.gr))) / 2 : 0; return [...q, { x: m.x - w, y: m.y - 10 }, { x: m.x + w, y: m.y + 10 }]; })];
+  const p = [...D.formen.flatMap(f => { const w = 0; return [{ x: f.x - w, y: f.y }, { x: f.x + f.b + w, y: f.y + f.h }]; }), ...D.linien.flatMap(l => { const q = punkte(D, l), m = wegMitte(q), w = l.text ? Math.max(...l.text.split('\n').map(t => mass(t, l.gr))) / 2 : 0; return [...q, { x: m.x - w, y: m.y - l.gr * .6 }, { x: m.x + w, y: m.y + l.gr * .6 }]; })];
   if (!p.length) return { x: 0, y: 0, b: 100, h: 60 }; const x = Math.min(...p.map(q => q.x)) - 10, y = Math.min(...p.map(q => q.y)) - 10; return { x, y, b: Math.max(...p.map(q => q.x)) + 10 - x, h: Math.max(...p.map(q => q.y)) + 10 - y };
 }
 /* Die Zeichnung steckt zusätzlich als Daten in der SVG-Datei, damit man sie wieder öffnen kann */
@@ -176,7 +200,7 @@ function ausSvg(t) {
 }
 function pruefe(d) { // nur Bekanntes übernehmen, alles andere verwerfen
   if (!Array.isArray(d?.formen) || !Array.isArray(d.linien)) throw new Error('Die Datei ist beschädigt.');
-  const zahl = (n, u = -1e5, o = 1e5) => { if (!Number.isFinite(n)) throw new Error('Die Datei ist beschädigt.'); return Math.max(u, Math.min(o, n)); }, farbe = (c, e) => /^(#[0-9a-f]{6}|none)$/i.test(c) ? c : e, id = i => String(i), stil = o => ({ text: String(o.text ?? ''), gr: zahl(o.gr ?? 16, 6, 80), linie: farbe(o.linie, SCHWARZ), strich: !!o.strich });
+  const zahl = (n, u = -1e5, o = 1e5) => { if (!Number.isFinite(n)) throw new Error('Die Datei ist beschädigt.'); return Math.max(u, Math.min(o, n)); }, farbe = (c, e) => /^(#[0-9a-f]{6}|none)$/i.test(c) ? c : e, id = i => String(i), stil = o => ({ text: String(o.text ?? ''), gr: zahl(o.gr ?? GR, 6, 80), linie: farbe(o.linie, SCHWARZ), strich: !!o.strich });
   const formen = d.formen.map(f => ({ id: id(f.id), art: ['r', 'k', 't'].includes(f.art) ? f.art : 'r', x: zahl(f.x), y: zahl(f.y), b: zahl(f.b, 1), h: zahl(f.h, 1), ...stil(f), fuell: farbe(f.fuell, '#ffffff'), in: null })), da = new Set(formen.map(f => f.id)); if (da.size !== formen.length) throw new Error('Die Datei ist beschädigt.');
   const ende = e => e?.f !== undefined ? { f: id(e.f) } : { x: zahl(e?.x), y: zahl(e?.y) }, D = { formen, linien: d.linien.map(l => ({ id: id(l.id), von: ende(l.von), nach: ende(l.nach), knicke: (Array.isArray(l.knicke) ? l.knicke : []).map(k => ({ x: zahl(k.x), y: zahl(k.y) })), spitze: ['', 'e', 'be'].includes(l.spitze) ? l.spitze : '', punkt: !!l.punkt, ...stil(l) })).filter(l => [l.von, l.nach].every(e => e.f === undefined || da.has(e.f))) };
   d.formen.forEach((f, i) => { const p = f.in == null ? null : id(f.in); if (p !== null && da.has(p) && !familie(D, formen[i].id).includes(p)) formen[i].in = p; }); return D;
@@ -244,7 +268,9 @@ function zeigeEigen() {
   if (F.some(f => f.art !== 't')) gruppe('Füllung', ...FUELL.map(f => farbe(F.filter(o => o.art !== 't'), 'fuell', f)));
   gruppe(t.every(o => o.art === 't') ? 'Farbe' : 'Linie', ...FARBEN.map(f => farbe(t, 'linie', f)), ...(t.some(o => o.art !== 't') ? [knopf('<svg viewBox="0 0 24 24"><path d="M2 12h20" stroke-dasharray="5 4"/></svg>', 'Gestrichelt', setze(t, 'strich', !t.every(o => o.strich)), t.every(o => o.strich))] : []));
   if (L.length && !F.length) gruppe('Enden', ...[['', 'Ohne Spitze', 'M3 12h18'], ['e', 'Spitze am Ende', 'M3 12h18M15 6l6 6-6 6'], ['be', 'Spitzen an beiden Enden', 'M3 12h18M16 7l5 5-5 5M8 7l-5 5 5 5']].map(([w, n, d]) => knopf(`<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`, n, setze(L, 'spitze', w), L.every(o => o.spitze === w))), knopf('<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="3" fill="currentColor"/><path d="M5 12h17"/></svg>', 'Punkt am Anfang', setze(L, 'punkt', !L.every(o => o.punkt)), L.every(o => o.punkt)));
-  if (t.some(o => o.text)) gruppe('Schrift', ...[[12, 'Klein'], [16, 'Mittel'], [22, 'Groß']].map(([w, n]) => knopf(`<b style="font-size:${w - 1}px">A</b>`, n, setze(t, 'gr', w), t.every(o => o.gr === w))));
+  if (t.some(o => o.text)) gruppe('Schrift', ...[[14, 'Klein'], [GR, 'Mittel'], [28, 'Groß']].map(([w, n]) => knopf(`<b style="font-size:${Math.round(w * .75) + 2}px">A</b>`, n, setze(t, 'gr', w), t.every(o => o.gr === w))));
+  const n = aussen(D, wahl).length, richte = (art, titel, d) => { const b = knopf(`<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`, titel, () => { richteAus(D, wahl, art); wahl.forEach(i => form(D, i) && ordneEin(D, i)); merke(); }); if (art !== 'zeile' && art !== 'spalte') b.disabled = n < 3; return b; };
+  if (n > 1) gruppe('Ausrichten', richte('zeile', 'Auf gleiche Höhe setzen', 'M2 12h2M20 12h2M4 7h6v10H4zM14 9h6v6h-6zM10 12h4'), richte('spalte', 'Genau untereinander setzen', 'M12 2v2M12 20v2M7 4h10v6H7zM9 14h6v6H9zM12 10v4'), richte('waagrecht', 'Waagrecht gleichmäßig verteilen (ab 3 Formen)', 'M3 4v16M21 4v16M9 8h6v8H9z'), richte('senkrecht', 'Senkrecht gleichmäßig verteilen (ab 3 Formen)', 'M4 3h16M4 21h16M8 9h8v6H8z'));
   gruppe('', ...(t.length === 1 ? [knopf('Beschriften', 'Beschriften (Doppelklick oder einfach lostippen)', () => schreibe(t[0]))] : []), ...(F.length ? [knopf('Duplizieren', 'Duplizieren (Strg+D)', dupliziere)] : []), knopf('Löschen', 'Löschen (Entf)', entferne));
 }
 function dupliziere() { // nochmal duplizieren wiederholt den Abstand der letzten Kopie
@@ -270,7 +296,7 @@ $('eingabe').oninput = platziere; $('eingabe').onblur = () => beendeText();
 $('eingabe').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); beendeText(); } if (e.key === 'Escape') beendeText(true); };
 
 /* ---------- Maus, Stift und Finger ---------- */
-const neueForm = (art, q) => ({ id: neueId(), art, x: q.x, y: q.y, b: 1, h: 1, text: '', gr: 16, linie: SCHWARZ, fuell: '#ffffff', strich: false, in: null });
+const neueForm = (art, q) => ({ id: neueId(), art, x: q.x, y: q.y, b: 1, h: 1, text: '', gr: GR, linie: SCHWARZ, fuell: '#ffffff', strich: false, in: null });
 const runde = w => Math.round(w / 5) * 5;
 function rasteOrt(q, ohne = new Set()) { // einzelner Punkt an Kanten und Mitten
   const andere = D.formen.filter(f => !ohne.has(f.id) && f.art !== 't'), nah = 6 / V.z, x = raste([q.x], andere.flatMap(f => stellen(f, 'x', 'b')), nah), y = raste([q.y], andere.flatMap(f => stellen(f, 'y', 'h')), nah); hilfslinien = [...(x ? [{ x: x.z }] : []), ...(y ? [{ y: y.z }] : [])]; return { x: x ? x.z : runde(q.x), y: y ? y.z : runde(q.y) };
@@ -283,7 +309,7 @@ $('blatt').onpointerdown = e => {
   if (e.button === 1) { e.preventDefault(); tat = { art: 'schieben', cx: e.clientX, cy: e.clientY, vx: V.x, vy: V.y }; return; }
   const basis = { q, cx: e.clientX, cy: e.clientY, weit: false, grob, nurText: wasOffen };
   if (['r', 'k', 't'].includes(werkzeug)) { const o = rasteOrt(q); tat = { art: 'form', ...basis, o }; hilfslinien = []; return; }
-  if (werkzeug !== 'wahl') { const f = formAn(D, q), l = { id: neueId(), von: f ? { f: f.id } : rasteOrt(q), nach: { ...q }, knicke: [], spitze: werkzeug === 'pfeil' ? 'e' : '', punkt: false, strich: false, linie: SCHWARZ, text: '', gr: 16 }; hilfslinien = []; tat = { art: 'linie', ...basis, l }; return; }
+  if (werkzeug !== 'wahl') { const f = formAn(D, q), l = { id: neueId(), von: f ? { f: f.id } : rasteOrt(q), nach: { ...q }, knicke: [], spitze: werkzeug === 'pfeil' ? 'e' : '', punkt: false, strich: false, linie: SCHWARZ, text: '', gr: GR }; hilfslinien = []; tat = { art: 'linie', ...basis, l }; return; }
   const g = griffe().map(g => ({ g, a: Math.hypot(g.x - q.x, g.y - q.y) - (g.art === 'neu' ? 0 : 3 * d) })).filter(o => o.a < (grob ? 20 : 9) * d).sort((a, b) => a.a - b.a)[0]?.g;
   if (g) { const f = form(D, wahl[0]); tat = { art: 'griff', ...basis, g, fest: f && { x: f.x + (g.i % 2 ? 0 : f.b), y: f.y + (g.i >> 1 ? 0 : f.h) } }; return; }
   const l = linieAn(D, q, (grob ? 12 : 6) * d), f = l ? null : formAn(D, q), k = f ? kette(D, f.id) : [], schon = l ? (wahl.includes(l.id) ? l.id : null) : k.findLast(i => wahl.includes(i)), treffer = schon ?? l?.id ?? k[0];
@@ -300,7 +326,7 @@ $('blatt').onpointermove = e => {
     if (werkzeug === 't') return; if (!tat.f) { tat.f = neueForm(werkzeug, tat.o); D.formen.push(tat.f); } const f = tat.f, o = tat.o, p = rasteOrt(q, new Set([f.id])); let b = p.x - o.x, h = p.y - o.y;
     if (f.art === 'k') { const s = Math.max(Math.abs(b), Math.abs(h)); b = b < 0 ? -s : s; h = h < 0 ? -s : s; hilfslinien = []; } Object.assign(f, { x: Math.min(o.x, o.x + b), y: Math.min(o.y, o.y + h), b: Math.max(1, Math.abs(b)), h: Math.max(1, Math.abs(h)) });
   } else if (tat.art === 'linie') {
-    if (!D.linien.includes(tat.l)) D.linien.push(tat.l); tat.ziel = formAn(D, q); tat.l.nach = tat.ziel && tat.ziel.id !== tat.l.von.f ? { f: tat.ziel.id } : gerade(tat.l, rasteOrt(q));
+    if (!D.linien.includes(tat.l)) D.linien.push(tat.l); tat.ziel = zielForm(D, formAn(D, q), tat.l.von.f); tat.l.nach = tat.ziel && tat.ziel.id !== tat.l.von.f ? { f: tat.ziel.id } : gerade(tat.l, rasteOrt(q));
   } else if (tat.art === 'rahmen') {
     const r = tat.r = { x: Math.min(tat.q.x, q.x), y: Math.min(tat.q.y, q.y), b: Math.abs(q.x - tat.q.x), h: Math.abs(q.y - tat.q.y) }, drin = p => p.x >= r.x && p.x <= r.x + r.b && p.y >= r.y && p.y <= r.y + r.h;
     wahl = [...new Set([...tat.alt, ...D.formen.filter(f => f.in === null && drin(f) && drin({ x: f.x + f.b, y: f.y + f.h })).map(f => f.id), ...D.linien.filter(l => punkte(D, l).every(drin)).map(l => l.id)])];
@@ -319,7 +345,8 @@ $('blatt').onpointermove = e => {
     if (tat.g.art === 'knick') { // an Nachbarpunkten und Formen ausrichten, damit rechte Winkel leicht gelingen
       const i = tat.g.i, ort = p => p.f !== undefined ? mitte(form(D, p.f)) : p, nb = [ort(l.knicke[i - 1] ?? l.von), ort(l.knicke[i + 1] ?? l.nach)], nah = 9 / V.z, x = raste([q.x], nb.map(p => p.x), nah), y = raste([q.y], nb.map(p => p.y), nah); l.knicke[i] = { x: x ? x.z : runde(q.x), y: y ? y.z : runde(q.y) }; hilfslinien = [...(x ? [{ x: x.z }] : []), ...(y ? [{ y: y.z }] : [])];
     }
-    if (g.art === 'ende') { tat.ziel = formAn(D, q); const andere = l[g.i === 'von' ? 'nach' : 'von']; l[g.i] = tat.ziel && tat.ziel.id !== andere.f ? { f: tat.ziel.id } : rasteOrt(q); }
+    if (g.art === 'ende') { // am Ziel: anderes Rechteck = außen, im selben Rechteck lässt sich ein inneres wählen
+      const andere = l[g.i === 'von' ? 'nach' : 'von'], genau = formAn(D, q), z = zielForm(D, genau, andere.f); tat.vorher ??= l[g.i].f; tat.ziel = g.i === 'von' || z && tat.vorher !== undefined && kette(D, tat.vorher).includes(z.id) ? genau : z; l[g.i] = tat.ziel && tat.ziel.id !== andere.f ? { f: tat.ziel.id } : rasteOrt(q); }
   }
   zeichne();
 };
@@ -331,7 +358,7 @@ function hebe(e) {
   if (!finger.delete(e.pointerId)) return; if (kneifen) { if (!finger.size) kneifen = null; return; } const t = tat; tat = null; hilfslinien = []; if (!t) return;
   if (e.type === 'pointercancel') { D = JSON.parse(stand); zeichne(); return; } const q = t.q;
   if (t.art === 'form') {
-    let f = t.f; const art = werkzeug; if (!f || f.b < 8 && f.h < 8) { if (f) D.formen = D.formen.filter(g => g !== f); f = neueForm(art, q); const [b, h] = art === 'r' ? [120, 50] : art === 'k' ? [50, 50] : [40, 25]; Object.assign(f, { x: runde(q.x - b / 2), y: runde(q.y - h / 2), b, h }); D.formen.push(f); }
+    let f = t.f; const art = werkzeug; if (!f || f.b < 8 && f.h < 8) { if (f) D.formen = D.formen.filter(g => g !== f); f = neueForm(art, q); const [b, h] = art === 'r' ? [140, 60] : art === 'k' ? [60, 60] : [40, 25]; Object.assign(f, { x: runde(q.x - b / 2), y: runde(q.y - h / 2), b, h }); D.formen.push(f); }
     if (art !== 't') ordneEin(D, f.id, true); setzeWerkzeug('wahl'); wahl = [f.id]; if (art === 't') schreibe(f); else merke(); return;
   }
   if (t.art === 'linie') {
