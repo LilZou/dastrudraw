@@ -5,7 +5,8 @@ Einfaches Zeichenprogramm für den Informatikunterricht: Rechtecke, Kreise, Text
 Das Programm ist bewusst neutral. Es gibt keine fertigen Datenstrukturen vor und verwendet in der Oberfläche keine Fachbegriffe, damit es sich auch für Klausuren eignet.
 
 - Linien und Pfeile haften an den Formen und wandern beim Verschieben mit. Zieht man an einer Linie, bekommt sie Knicke.
-- Ein Rechteck in einem Rechteck gehört automatisch dazu.
+- Formen aus der Leiste auf die Zeichenfläche ziehen, oder auswählen und klicken beziehungsweise aufziehen.
+- Ein Rechteck in einem Rechteck gehört automatisch dazu. Klickt man mit dem Werkzeug „Rechteck“ auf ein vorhandenes, kommt das neue passend hinein, weitere landen daneben.
 - Bild kopieren, als PNG oder als SVG speichern. Die SVG-Datei lässt sich wieder öffnen und weiterbearbeiten.
 - Die Zeichnung übersteht ein Neuladen, wird aber beim Schließen des Tabs verworfen.
 

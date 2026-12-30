@@ -1,7 +1,7 @@
 // Aufruf: node --test tests/*.mjs
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
 const html = readFileSync(new URL('../dastrudraw.html', import.meta.url), 'utf8'), kern = html.match(/<script id="kern">([\s\S]*?)<\/script>/)[1];
-const K = new Function(kern + '\nreturn { leer, form, familie, kette, reihenfolge, ordneEin, verschiebe, loesche, kopiere, randpunkt, punkte, formAn, linieAn, zeilen, passeAn, alsSvg, ausSvg, raste, wegMitte, textFeld, zielForm, richteAus, ordneInnen, innenZiele };')();
+const K = new Function(kern + '\nreturn { leer, form, familie, kette, reihenfolge, ordneEin, verschiebe, loesche, kopiere, randpunkt, punkte, formAn, linieAn, zeilen, passeAn, alsSvg, ausSvg, raste, wegMitte, textFeld, zielForm, richteAus, ordneInnen, innenZiele, einsatzZiel, setzeEin };')();
 const mass = (t, g) => t.length * g * .5, F = (id, art, x, y, b, h, mehr = {}) => ({ id, art, x, y, b, h, text: '', gr: 16, linie: '#1d2433', fuell: '#ffffff', strich: false, in: null, ...mehr });
 const L = (id, von, nach, mehr = {}) => ({ id, von, nach, knicke: [], spitze: 'e', punkt: false, strich: false, linie: '#1d2433', text: '', gr: 16, ...mehr });
 const ungefaehr = (a, b) => assert.ok(Math.hypot(a.x - b.x, a.y - b.y) < .01, JSON.stringify([a, b]));
@@ -80,4 +80,22 @@ test('Mittig klappt in beiden Richtungen nacheinander, egal wo das Innere liegt'
     const D = { formen: [F('p', 'r', 0, 0, 200, 100), F('a', 'r', ...a, { in: 'p' }), F('b', 'r', ...b, { in: 'p' })], linien: [] }, k = D.formen.slice(1); K.ordneInnen(D, D.formen[0], 'mitteX', mass); K.ordneInnen(D, D.formen[0], 'mitteY', mass);
     const m = (x, w) => (Math.min(...k.map(f => f[x])) + Math.max(...k.map(f => f[x] + f[w]))) / 2; assert.equal(m('x', 'b'), 100); assert.equal(m('y', 'h'), 50);
   }
+});
+const klicke = (D, id, x, y) => { const p = K.einsatzZiel(D, { x, y }); if (p) K.setzeEin(D, p, F(id, 'r', x, y, 140, 60), { x, y }, mass); return p?.id ?? null; };
+test('Rechteck auf Rechteck geklickt: hinein, das nächste daneben, auch beim Klick auf ein inneres', () => {
+  const D = { formen: [F('p', 'r', 0, 0, 140, 60)], linien: [] }, f = i => K.form(D, i);
+  assert.equal(klicke(D, 'a', 70, 30), 'p'); assert.deepEqual(lage(f('a')), [10, 10, 120, 40]); assert.equal(klicke(D, 'b', 70, 30), 'p');
+  assert.deepEqual([lage(f('p')), lage(f('a')), lage(f('b'))], [[0, 0, 140, 60], [10, 10, 60, 40], [70, 10, 60, 40]]); assert.deepEqual([f('a').in, f('b').in], ['p', 'p']);
+  assert.equal(klicke(D, 'c', 5, 5), 'p'); assert.deepEqual([lage(f('p')), lage(f('a')), lage(f('b')), lage(f('c'))], [[0, 0, 200, 60], [10, 10, 60, 40], [70, 10, 60, 40], [130, 10, 60, 40]]);
+});
+test('Beschriftung bleibt lesbar, freier Platz wird genutzt, Spalten wachsen nach unten', () => {
+  let D = { formen: [F('p', 'r', 0, 0, 140, 60, { text: 'Daten' })], linien: [] }, f = i => K.form(D, i); klicke(D, 'a', 20, 30); assert.deepEqual(lage(f('a')), [70, 10, 60, 40]); assert.equal(K.textFeld(D, f('p')).seite, 'l');
+  D = { formen: [F('p', 'r', 0, 0, 140, 60)], linien: [] }; klicke(D, 'a', 70, 30); f('a').text = 'Unterhaltungsprogramm'; K.passeAn(D, f('a'), mass); klicke(D, 'b', 30, 30); assert.ok(f('a').b >= 21 * 8 + 12); assert.ok(Math.abs(f('a').x + f('a').b - f('b').x) < .01); assert.ok(Math.abs(f('b').x + f('b').b + 10 - f('p').b) < .01);
+  D = { formen: [F('p', 'r', 0, 0, 200, 60), F('a', 'r', 10, 10, 80, 40, { in: 'p' })], linien: [] }; klicke(D, 'b', 150, 30); assert.deepEqual([lage(f('p')), lage(f('a')), lage(f('b'))], [[0, 0, 200, 60], [10, 10, 80, 40], [90, 10, 100, 40]]);
+  D = { formen: [F('p', 'r', 0, 0, 100, 80), F('a', 'r', 0, 0, 100, 40, { in: 'p' }), F('b', 'r', 0, 40, 100, 40, { in: 'p' })], linien: [] }; klicke(D, 'c', 50, 20); assert.deepEqual([lage(f('p')), lage(f('c'))], [[0, 0, 100, 120], [0, 80, 100, 40]]);
+});
+test('Große Rahmen, Kreise und lose Formen bleiben, wie sie sind', () => {
+  const D = { formen: [F('g', 'r', 0, 0, 600, 400), F('p', 'r', 20, 20, 140, 60, { in: 'g' }), F('q', 'r', 300, 20, 140, 60, { in: 'g' }), F('k', 'k', 20, 200, 60, 60, { in: 'g' }), F('l', 'r', 700, 0, 400, 300)], linien: [] };
+  assert.equal(K.einsatzZiel(D, { x: 50, y: 230 }), null); assert.equal(K.einsatzZiel(D, { x: 500, y: 300 }), null); assert.equal(K.einsatzZiel(D, { x: 800, y: 100 }), null); assert.equal(K.einsatzZiel(D, { x: 2000, y: 0 }), null);
+  assert.equal(klicke(D, 'a', 90, 50), 'p'); assert.equal(klicke(D, 'b', 90, 50), 'p'); assert.equal(K.form(D, 'q').x, 300);
 });

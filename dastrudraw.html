@@ -41,7 +41,7 @@ footer { display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px 18
 </header>
 <div id="flaeche">
   <svg id="blatt" aria-label="Zeichenfläche"><defs><pattern id="punkte" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="1" fill="#cfd8e2"/></pattern></defs><rect id="raster" width="100%" height="100%" fill="url(#punkte)"/><g id="welt"><g id="bild"></g><g id="auf"></g></g></svg>
-  <p id="leer">Wähle oben eine Form und ziehe sie hier auf.</p>
+  <p id="leer">Ziehe eine Form von oben hierher. Oder wähle sie oben aus und klicke hier.</p>
   <textarea id="eingabe" rows="1" hidden spellcheck="false" aria-label="Beschriftung"></textarea>
   <div id="zoom"><button id="groesser" aria-label="Vergrößern">+</button><button id="kleiner" aria-label="Verkleinern">−</button><button id="alles" aria-label="Ganze Zeichnung zeigen" title="Ganze Zeichnung zeigen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div>
   <div id="eigen" hidden></div>
@@ -132,21 +132,21 @@ function textFeld(D, f) {
 }
 const textBreite = (D, f) => f.art === 't' ? Infinity : f.art === 'k' ? f.b * .84 : Math.max(10, textFeld(D, f).b - 12);
 /* Rechteck p nach rechts und unten vergrößern. Inneres, das ringsum am Rand anliegt (auch mit gleichem Abstand), wächst mit */
-function dehne(D, p, db, dh) {
+function dehne(D, p, db, dh, fertig = new Set()) { // fertig: Inneres, das schon angepasst ist
   const rand = (a, b) => Math.abs(a - b) < 1.5 && a < 16;
-  for (const k of kinder(D, p.id)) if (k.art === 'r') { const h = rand(k.y - p.y, p.y + p.h - k.y - k.h) ? dh : 0, b = rand(k.x - p.x, p.x + p.b - k.x - k.b) ? db : 0; if (h || b) dehne(D, k, b, h); }
+  for (const k of kinder(D, p.id)) if (k.art === 'r' && !fertig.has(k)) { const h = rand(k.y - p.y, p.y + p.h - k.y - k.h) ? dh : 0, b = rand(k.x - p.x, p.x + p.b - k.x - k.b) ? db : 0; if (h || b) dehne(D, k, b, h); }
   p.b += db; p.h += dh;
 }
 /* Form im Verbund vergrößern: Felder derselben Reihe oder Spalte wachsen mit, was dahinter oder darunter liegt, rückt weiter,
    das umgebende Rechteck behält seinen Innenabstand */
-function wachse(D, f, db, dh) {
-  if (db <= 0 && dh <= 0) return; const p = form(D, f.in), a = { ...f }, alle = p ? kinder(D, p.id) : [], rechts = () => Math.max(...alle.map(k => k.x + k.b)), unten = () => Math.max(...alle.map(k => k.y + k.h)); if (!p) { dehne(D, f, db, dh); return; }
-  const r = rechts(), u = unten(), gleich = (x, y) => Math.abs(x - y) < 1.5; dehne(D, f, db, dh);
+function wachse(D, f, db, dh, schon) {
+  if (db <= 0 && dh <= 0) return; const p = form(D, f.in), a = { ...f }, alle = p ? kinder(D, p.id) : [], rechts = () => Math.max(...alle.map(k => k.x + k.b)), unten = () => Math.max(...alle.map(k => k.y + k.h)); if (!p) { dehne(D, f, db, dh, schon); return; }
+  const r = rechts(), u = unten(), gleich = (x, y) => Math.abs(x - y) < 1.5, fertig = new Set([f]); dehne(D, f, db, dh, schon);
   for (const k of alle) if (k !== f) {
     const daneben = k.x >= a.x + a.b - 1.5, darunter = k.y >= a.y + a.h - 1.5, reihe = k.art === 'r' && gleich(k.y, a.y) && gleich(k.h, a.h), spalte = k.art === 'r' && gleich(k.x, a.x) && gleich(k.b, a.b);
-    dehne(D, k, spalte ? db : 0, reihe ? dh : 0); verschiebe(D, [k.id], daneben ? db : 0, darunter ? dh : 0);
+    dehne(D, k, spalte ? db : 0, reihe ? dh : 0); verschiebe(D, [k.id], daneben ? db : 0, darunter ? dh : 0); if (spalte && db || reihe && dh || daneben && db || darunter && dh) fertig.add(k);
   }
-  wachse(D, p, Math.max(0, rechts() - r), Math.max(0, unten() - u));
+  wachse(D, p, Math.max(0, rechts() - r), Math.max(0, unten() - u), fertig);
 }
 /* Form so weit vergrößern, dass der Text hineinpasst; umgebende Rechtecke wachsen mit */
 function passeAn(D, f, mass) {
@@ -205,6 +205,42 @@ function ordneInnen(D, p, art, mass) {
 /* Gemeint ist das gewählte Rechteck mit Inhalt oder, wenn ein inneres gewählt ist, das umgebende */
 const innenZiele = (D, ids) => [...new Set(aussen(D, ids).map(f => kinder(D, f.id).length ? f.id : f.in).filter(Boolean))].map(i => form(D, i));
 
+/* ---------- Rechteck auf ein Rechteck geklickt: Es kommt hinein, neben oder unter die schon vorhandenen ---------- */
+const GROSS = p => p.b >= 280 && p.h >= 120; // in einem großen Rahmen bleibt es bei der normalen Größe
+/* Liegen die inneren Rechtecke dicht nebeneinander (quer) oder untereinander? */
+function reihung(D, p) {
+  const k = kinder(D, p.id); if (!k.length || k.some(c => c.art !== 'r')) return null; if (k.length === 1) return GROSS(p) ? null : { quer: true, l: k };
+  for (const quer of [true, false]) {
+    const [x, b, y, h] = quer ? ['x', 'b', 'y', 'h'] : ['y', 'h', 'x', 'b'], l = [...k].sort((f, g) => f[x] + f[b] / 2 - g[x] - g[b] / 2);
+    if (l.every((g, i) => { const v = l[i - 1]; return !v || Math.abs(g[x] - v[x] - v[b]) <= 20 && Math.min(v[y] + v[h], g[y] + g[h]) - Math.max(v[y], g[y]) > .5 * Math.min(v[h], g[h]); })) return { quer, l };
+  }
+  return null;
+}
+/* Rechteck, in das ein Klick bei q ein neues setzt. Wer auf ein inneres klickt, meint das umgebende */
+function einsatzZiel(D, q) {
+  const h = formAn(D, q); if (!h || h.art !== 'r') return null; const p = form(D, h.in), innen = kinder(D, h.id).length;
+  if (!innen && p && reihung(D, p)) return p; if (innen) return reihung(D, h) ? h : null; return GROSS(h) || h.b < 40 || h.h < 20 ? null : h;
+}
+function setzeEin(D, p, f, q, mass) {
+  f.in = p.id; const o = reihung(D, p);
+  if (!o) { // das erste: ringsum etwas Rand, bei beschriftetem Rechteck in der rechten Hälfte
+    const m = Math.min(10, Math.round(p.h / 6)), l = p.text ? p.b / 2 : m; Object.assign(f, { x: p.x + l, y: p.y + m, b: p.b - l - m, h: p.h - 2 * m }); D.formen.push(f); if (p.text) passeAn(D, p, mass); return;
+  }
+  const { quer, l } = o, n = l.length, [x, b, y, h] = quer ? ['x', 'b', 'y', 'h'] : ['y', 'h', 'x', 'b'], a = l[0], z = l[n - 1], ende = z[x] + z[b];
+  const schnitt = n > 1 ? (ende - a[x] - l.reduce((s, g) => s + g[b], 0)) / (n - 1) : 0, g = schnitt < 6 ? 0 : Math.round(schnitt / 5) * 5;
+  const vorn = a[x] - p[x], hinten = p[x] + p[b] - ende, m = Math.max(0, Math.min(vorn, hinten, 10)), genug = quer ? 40 : 25;
+  f[y] = z[y]; f[h] = z[h];
+  /* freier Platz daneben, auf der angeklickten Seite zuerst */
+  if (!p.text) for (const seite of q[x] < a[x] ? ['v', 'h'] : ['h', 'v']) {
+    const platz = (seite === 'v' ? vorn : hinten) - m - g; if (platz < genug) continue; f[b] = platz; f[x] = seite === 'v' ? p[x] + m : ende + g; D.formen.push(f); return;
+  }
+  if (!quer) { f[b] = z[b]; wachse(D, p, 0, z[b] + g); f[x] = ende + g; D.formen.push(f); return; }
+  /* sonst rücken alle zusammen; wird es enger als 60 je Rechteck, wächst das äußere */
+  const alt = l.map(c => c.b), von = a.x, weit = ende - von, neu = Math.max(weit, 60 * (n + 1) + g * n), nutz = neu - g * n, je = nutz * n / (n + 1) / alt.reduce((s, w) => s + w, 0);
+  wachse(D, p, neu - weit, 0); let ort = von; l.forEach((c, i) => { setzeRechteck(D, c, ort, c.y, alt[i] * je, c.h); ort += alt[i] * je + g; });
+  f.x = ort; f.b = von + neu - ort; D.formen.push(f); for (const c of l) if (c.text) passeAn(D, c, mass);
+}
+
 /* ---------- Ausgabe ---------- */
 const xml = t => String(t).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), z1 = n => +n.toFixed(2);
 function textSvg(l, x, y, gr, farbe, mehr = '') { const o = y - (l.length - 1) * gr * .6 + gr * .35; return l.map((t, i) => `<text x="${z1(x)}" y="${z1(o + i * gr * 1.2)}" font-family="Arial,Helvetica,sans-serif" font-size="${gr}" text-anchor="middle" fill="${farbe}"${mehr}>${xml(t)}</text>`).join(''); }
@@ -251,7 +287,7 @@ const mass = (t, gr) => { stift.font = `${gr}px Arial, Helvetica, sans-serif`; r
 const neueId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8), klon = o => JSON.parse(JSON.stringify(o));
 const WERKZEUGE = {
   wahl: ['Auswählen', '<path d="M6 3l12 10-5.500.8L15.500 20l-2.600 1.200-2.900-6.200L6 18.500z"/>', 'Anklicken wählt aus, Ziehen verschiebt, Doppelklick beschriftet. Nochmal anklicken wählt das innere Rechteck.'],
-  r: ['Rechteck', '<rect x="3" y="6" width="18" height="12"/>', 'Ziehe ein Rechteck auf. In einem anderen Rechteck gezeichnet, gehört es dazu.'],
+  r: ['Rechteck', '<rect x="3" y="6" width="18" height="12"/>', 'Klicke für ein Rechteck oder ziehe es auf. Klickst du auf ein vorhandenes Rechteck, kommt das neue hinein.'],
   k: ['Kreis', '<circle cx="12" cy="12" r="8.500"/>', 'Klicke für einen Kreis oder ziehe ihn auf.'],
   t: ['Text', '<path d="M5 7V5h14v2M12 5v14M9 19h6"/>', 'Klicke an die Stelle, an der der Text stehen soll.'],
   linie: ['Linie', '<path d="M4 20 20 4"/>', 'Ziehe von Form zu Form oder frei. Das Werkzeug bleibt aktiv, bis du „Auswählen“ anklickst oder Esc drückst.'],
@@ -280,6 +316,7 @@ function zeichne() {
   if (tat?.ziel) auf.push(rahmen(tat.ziel, '#e2772b', ` stroke-dasharray="${5 * d} ${3 * d}"`));
   if (!tat || tat.art === 'griff') for (const g of griffe()) auf.push(g.art === 'neu' ? `<circle cx="${g.x}" cy="${g.y}" r="${4.5 * d}" fill="#fff" stroke="#2f80b9" stroke-width="${1.5 * d}" stroke-opacity=".7"/>` : `<rect x="${g.x - 5 * d}" y="${g.y - 5 * d}" width="${10 * d}" height="${10 * d}" rx="${2 * d}" fill="#2f80b9" stroke="#fff" stroke-width="${1.5 * d}"/>`);
   for (const h of hilfslinien) auf.push(h.x !== undefined ? `<path d="M${h.x} ${V.y}v${5000 * d}" stroke="#e2772b" stroke-width="${d}"/>` : `<path d="M${V.x} ${h.y}h${5000 * d}" stroke="#e2772b" stroke-width="${d}"/>`);
+  if (tat?.f && tat.art === 'leiste') { const { x, y, b, h, art } = tat.f, stil = `fill="#fff" fill-opacity=".6" stroke="${SCHWARZ}" stroke-width="2" stroke-opacity=".6"`; auf.push(art === 'r' ? `<rect x="${x}" y="${y}" width="${b}" height="${h}" ${stil}/>` : art === 'k' ? `<circle cx="${x + b / 2}" cy="${y + h / 2}" r="${b / 2}" ${stil}/>` : `<text x="${x + b / 2}" y="${y + h / 2 + 7}" text-anchor="middle" font-size="${GR}" font-family="Arial,Helvetica,sans-serif" fill="${SCHWARZ}" fill-opacity=".6">Text</text>`); }
   if (tat?.art === 'rahmen') { const r = tat.r; auf.push(`<rect x="${r.x}" y="${r.y}" width="${r.b}" height="${r.h}" fill="#2f80b9" fill-opacity=".1" stroke="#2f80b9" stroke-width="${d}"/>`); }
   $('auf').innerHTML = auf.join('');
   const nichts = !D.formen.length && !D.linien.length; $('leer').hidden = !nichts || !!tat || !!schreibt; for (const k of ['alssvg', 'alspng', 'kopieren', 'neu']) $(k).disabled = nichts; $('zurueck').disabled = !zurueck.length; $('vor').disabled = !vor.length;
@@ -339,6 +376,25 @@ const runde = w => Math.round(w / 5) * 5;
 function rasteOrt(q, ohne = new Set()) { // einzelner Punkt an Kanten und Mitten
   const andere = D.formen.filter(f => !ohne.has(f.id) && f.art !== 't'), nah = 6 / V.z, x = raste([q.x], andere.flatMap(f => stellen(f, 'x', 'b')), nah), y = raste([q.y], andere.flatMap(f => stellen(f, 'y', 'h')), nah); hilfslinien = [...(x ? [{ x: x.z }] : []), ...(y ? [{ y: y.z }] : [])]; return { x: x ? x.z : runde(q.x), y: y ? y.z : runde(q.y) };
 }
+const NORMAL = { r: [140, 60], k: [60, 60], t: [40, 25] };
+const normaleForm = (art, q) => { const [b, h] = NORMAL[art]; return Object.assign(neueForm(art, q), { x: runde(q.x - b / 2), y: runde(q.y - h / 2), b, h }); };
+function setzeForm(art, q) { // Form in normaler Größe an die Stelle q, ein Rechteck auf einem Rechteck passend hinein
+  const f = normaleForm(art, q), p = art === 'r' ? einsatzZiel(D, q) : null; if (p) setzeEin(D, p, f, q, mass); else { D.formen.push(f); if (art !== 't') ordneEin(D, f.id, true); } fertigeForm(f);
+}
+function fertigeForm(f) { setzeWerkzeug('wahl'); wahl = [f.id]; if (f.art === 't') schreibe(f); else merke(); }
+/* Form aus der Leiste auf die Zeichenfläche ziehen */
+let ausLeiste = null, gezogen = false;
+function ziehbar(b, art) {
+  b.style.touchAction = 'none';
+  b.onpointerdown = e => { gezogen = false; if (e.button || !e.isPrimary) return; ausLeiste = { id: e.pointerId, x: e.clientX, y: e.clientY }; b.setPointerCapture(e.pointerId); };
+  b.onpointermove = e => {
+    if (ausLeiste?.id !== e.pointerId) return;
+    if (!gezogen) { if (Math.hypot(e.clientX - ausLeiste.x, e.clientY - ausLeiste.y) < 8) return; gezogen = true; beendeText(); setzeWerkzeug('wahl'); wahl = []; zeigeEigen(); tat = { art: 'leiste' }; }
+    if (tat?.art !== 'leiste') return; const r = $('blatt').getBoundingClientRect(), q = welt(e), drauf = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    Object.assign(tat, { q, f: drauf ? normaleForm(art, q) : null, ziel: drauf && art === 'r' ? einsatzZiel(D, q) : null }); zeichne();
+  };
+  b.onpointerup = b.onpointercancel = e => { if (ausLeiste?.id !== e.pointerId) return; ausLeiste = null; setTimeout(() => gezogen = false, 80); if (tat?.art !== 'leiste') return; const { f, q } = tat; tat = null; if (f && e.type === 'pointerup') setzeForm(art, q); else zeichne(); };
+}
 const finger = new Map(); let kneifen = null, tipp = null;
 $('blatt').onpointerdown = e => {
   if (e.button > 1) return; const wasOffen = !!schreibt; beendeText(); $('blatt').setPointerCapture(e.pointerId); finger.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -396,8 +452,8 @@ function hebe(e) {
   if (!finger.delete(e.pointerId)) return; if (kneifen) { if (!finger.size) kneifen = null; return; } const t = tat; tat = null; hilfslinien = []; if (!t) return;
   if (e.type === 'pointercancel') { D = JSON.parse(stand); zeichne(); return; } const q = t.q;
   if (t.art === 'form') {
-    let f = t.f; const art = werkzeug; if (!f || f.b < 8 && f.h < 8) { if (f) D.formen = D.formen.filter(g => g !== f); f = neueForm(art, q); const [b, h] = art === 'r' ? [140, 60] : art === 'k' ? [60, 60] : [40, 25]; Object.assign(f, { x: runde(q.x - b / 2), y: runde(q.y - h / 2), b, h }); D.formen.push(f); }
-    if (art !== 't') ordneEin(D, f.id, true); setzeWerkzeug('wahl'); wahl = [f.id]; if (art === 't') schreibe(f); else merke(); return;
+    const f = t.f; if (f && (f.b >= 8 || f.h >= 8)) { ordneEin(D, f.id, true); fertigeForm(f); return; }
+    if (f) D.formen = D.formen.filter(g => g !== f); setzeForm(werkzeug, q); return;
   }
   if (t.art === 'linie') {
     const l = t.l; if (t.weit && t.ziel && t.ziel.id === l.von.f) { const f = t.ziel, m = mitte(f); if (Math.hypot(q.x - welt(e).x, q.y - welt(e).y) > 25) { l.nach = { f: f.id }; l.knicke = [{ x: m.x - f.b / 3, y: f.y - 35 }, { x: m.x + f.b / 3, y: f.y - 35 }]; } else D.linien = D.linien.filter(o => o !== l); }
@@ -454,7 +510,7 @@ addEventListener('beforeunload', e => { beendeText(); if (offen && (D.formen.len
 
 /* ---------- Start ---------- */
 if (navigator.standalone || matchMedia('(display-mode:standalone)').matches) document.documentElement.classList.add('vollbild');
-for (const [w, [name, bild, hilfe]] of Object.entries(WERKZEUGE)) { const b = document.createElement('button'); b.dataset.w = w; b.title = name; b.setAttribute('aria-label', name); b.innerHTML = `<svg viewBox="0 0 24 24">${bild}</svg><span>${name}</span>`; b.onclick = () => { beendeText(); setzeWerkzeug(w); }; $('werkzeuge').append(b); }
+for (const [w, [name, bild, hilfe]] of Object.entries(WERKZEUGE)) { const b = document.createElement('button'); b.dataset.w = w; b.title = name; b.setAttribute('aria-label', name); b.innerHTML = `<svg viewBox="0 0 24 24">${bild}</svg><span>${name}</span>`; b.onclick = () => { if (gezogen) { gezogen = false; return; } beendeText(); setzeWerkzeug(w); }; if (NORMAL[w]) ziehbar(b, w); $('werkzeuge').append(b); }
 const wurzel = document.documentElement, thema = () => $('thema').setAttribute('aria-checked', wurzel.classList.contains('dunkel')); $('thema').onclick = () => { const d = wurzel.classList.toggle('dunkel'); thema(); try { localStorage.setItem('dastrudraw-thema', d ? 'dunkel' : 'hell'); } catch {} }; thema();
 setzeWerkzeug('wahl'); if (D.formen.length || D.linien.length) $('alles').click();
 </script>
