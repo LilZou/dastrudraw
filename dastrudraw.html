@@ -15,6 +15,8 @@
 * { box-sizing:border-box; margin:0; } [hidden] { display:none !important; }
 html, body { height:100%; } body { display:flex; flex-direction:column; background:var(--grund); color:var(--text); font:16px/1.4 "Segoe UI",system-ui,sans-serif; overflow:hidden; -webkit-user-select:none; user-select:none; -webkit-text-size-adjust:100%; }
 header { display:flex; flex-wrap:wrap; align-items:center; gap:8px 18px; padding:max(8px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 8px max(14px,env(safe-area-inset-left)); background:var(--leiste); border-bottom:1px solid var(--rand); }
+/* Als Webclip im Vollbild zeichnet das iPad oben einen verschwommenen Streifen über die Seite */
+.vollbild header { padding-top:calc(8px + max(26px,env(safe-area-inset-top))); }
 h1 { font-size:21px; font-weight:700; letter-spacing:-.01em; } .gruppe { display:flex; gap:4px; align-items:center; } .rechts { margin-left:auto; }
 button { font:inherit; font-size:15px; color:inherit; background:none; border:1px solid transparent; border-radius:8px; min-height:44px; min-width:44px; padding:0 11px; display:inline-flex; align-items:center; justify-content:center; gap:7px; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 button:hover { background:var(--hell); } button:disabled { opacity:.35; cursor:default; background:none; } button svg { width:22px; height:22px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
@@ -178,6 +180,8 @@ function setzeRechteck(D, f, x, y, b, h) { // samt Inhalt
   for (const k of kinder(D, f.id)) { const nx = x + (k.x - a.x) * sx, ny = y + (k.y - a.y) * sy; if (k.art === 'r') setzeRechteck(D, k, nx, ny, k.b * sx, k.h * sy); else verschiebe(D, [k.id], nx + k.b * (sx - 1) / 2 - k.x, ny + k.h * (sy - 1) / 2 - k.y); }
   Object.assign(f, { x, y, b, h });
 }
+/* Steht daneben Text des äußeren Rechtecks, würde ihn das Zentrieren in dieser Richtung verdecken */
+const kannMitte = (D, p, art) => !p.text || !(art === 'mitteX' ? 'lr' : 'ou').includes(textFeld(D, p).seite);
 function ordneInnen(D, p, art, mass) {
   const k = kinder(D, p.id); if (!k.length) return;
   const kasten = () => { const x = Math.min(...k.map(c => c.x)), y = Math.min(...k.map(c => c.y)); return { x, y, b: Math.max(...k.map(c => c.x + c.b)) - x, h: Math.max(...k.map(c => c.y + c.h)) - y }; }, a = kasten();
@@ -186,7 +190,7 @@ function ordneInnen(D, p, art, mass) {
   /* Bleibt an einer Seite viel frei, steht dort Text des äußeren Rechtecks (oder kommt noch hin): Platz lassen */
   const rand = { l: a.x - p.x, r: p.x + p.b - a.x - a.b, o: a.y - p.y, u: p.y + p.h - a.y - a.h }, gegen = { l: 'r', r: 'l', o: 'u', u: 'o' }, frei = Object.keys(rand).find(s => rand[s] > (s === 'l' || s === 'r' ? p.b : p.h) * .3 && rand[s] > 2.5 * Math.max(4, rand[gegen[s]])) ?? '';
   if (art !== 'rand') {
-    const quer = art === 'mitteX', [x, b] = quer ? ['x', 'b'] : ['y', 'h'], einzeln = quer ? spalte && !reihe || k.length === 1 : !!reihe; if (quer ? 'lr'.includes(frei) && frei : 'ou'.includes(frei) && frei) return;
+    const quer = art === 'mitteX', [x, b] = quer ? ['x', 'b'] : ['y', 'h'], einzeln = quer ? spalte && !reihe || k.length === 1 : !!reihe; if (!kannMitte(D, p, art)) return;
     for (const c of k) { const m = einzeln ? c[x] + c[b] / 2 : a[x] + a[b] / 2, d = p[x] + p[b] / 2 - m; verschiebe(D, [c.id], quer ? d : 0, quer ? 0 : d); } return;
   }
   const werte = Object.keys(rand).filter(s => s !== frei).map(s => rand[s]).sort((x, y) => x - y), mitteWert = werte[Math.floor((werte.length - 1) / 2)], m = mitteWert < 4 ? 0 : Math.max(5, Math.min(20, Math.round(mitteWert / 5) * 5));
@@ -303,8 +307,8 @@ function zeigeEigen() {
   if (t.some(o => o.text)) gruppe('Schrift', ...[[14, 'Klein'], [GR, 'Mittel'], [28, 'Groß']].map(([w, n]) => knopf(`<b style="font-size:${Math.round(w * .75) + 2}px">A</b>`, n, setze(t, 'gr', w), t.every(o => o.gr === w))));
   const n = aussen(D, wahl).length, richte = (art, titel, d) => { const b = knopf(`<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`, titel, () => { richteAus(D, wahl, art); wahl.forEach(i => form(D, i) && ordneEin(D, i)); merke(); }); if (art !== 'zeile' && art !== 'spalte') b.disabled = n < 3; return b; };
   if (n > 1) gruppe('Ausrichten', richte('zeile', 'Auf die Höhe der zuerst gewählten Form setzen', 'M2 12h2M20 12h2M4 7h6v10H4zM14 9h6v6h-6zM10 12h4'), richte('spalte', 'Genau unter oder über die zuerst gewählte Form setzen', 'M12 2v2M12 20v2M7 4h10v6H7zM9 14h6v6H9zM12 10v4'), richte('waagrecht', 'Waagrecht gleichmäßig verteilen (ab 3 Formen)', 'M3 4v16M21 4v16M9 8h6v8H9z'), richte('senkrecht', 'Senkrecht gleichmäßig verteilen (ab 3 Formen)', 'M4 3h16M4 21h16M8 9h8v6H8z'));
-  const ziele = innenZiele(D, wahl), innen = (art, titel, d) => knopf(`<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`, titel, () => { ziele.forEach(p => ordneInnen(D, p, art, mass)); merke(); });
-  if (ziele.length) gruppe('Inneres', innen('rand', 'Inneres einpassen: ringsum gleicher Rand', 'M2 4h20v16H2zM6 8h7v8H6zM13 8h5v8h-5z'), innen('mitteX', 'Inneres waagrecht mittig', 'M2 4h20v16H2zM9 9h6v6H9zM2 12h4M18 12h4'), innen('mitteY', 'Inneres senkrecht mittig', 'M2 4h20v16H2zM9 9h6v6H9zM12 4v2M12 18v2'));
+  const ziele = innenZiele(D, wahl), innen = (art, titel, d) => knopf(`<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`, titel, () => { ziele.forEach(p => ordneInnen(D, p, art, mass)); merke(); }), sperre = (b, art) => { b.disabled = !ziele.some(p => kannMitte(D, p, art)); if (b.disabled) b.title = 'Geht nicht: Daneben steht Text des äußeren Rechtecks'; return b; };
+  if (ziele.length) gruppe('Inneres', innen('rand', 'Inneres einpassen: ringsum gleicher Rand', 'M2 4h20v16H2zM6 8h7v8H6zM13 8h5v8h-5z'), sperre(innen('mitteX', 'Inneres waagrecht mittig', 'M2 4h20v16H2zM9 9h6v6H9zM2 12h4M18 12h4'), 'mitteX'), sperre(innen('mitteY', 'Inneres senkrecht mittig', 'M2 4h20v16H2zM9 9h6v6H9zM12 4v2M12 18v2'), 'mitteY'));
   gruppe('', ...(t.length === 1 ? [knopf('Beschriften', 'Beschriften (Doppelklick oder einfach lostippen)', () => schreibe(t[0]))] : []), ...(F.length ? [knopf('Duplizieren', 'Duplizieren (Strg+D)', dupliziere)] : []), knopf('Löschen', 'Löschen (Entf)', entferne));
 }
 function dupliziere() { // nochmal duplizieren wiederholt den Abstand der letzten Kopie
@@ -449,6 +453,7 @@ $('zurueck').onclick = () => springe(zurueck, vor); $('vor').onclick = () => spr
 addEventListener('beforeunload', e => { beendeText(); if (offen && (D.formen.length || D.linien.length)) e.preventDefault(); });
 
 /* ---------- Start ---------- */
+if (navigator.standalone || matchMedia('(display-mode:standalone)').matches) document.documentElement.classList.add('vollbild');
 for (const [w, [name, bild, hilfe]] of Object.entries(WERKZEUGE)) { const b = document.createElement('button'); b.dataset.w = w; b.title = name; b.setAttribute('aria-label', name); b.innerHTML = `<svg viewBox="0 0 24 24">${bild}</svg><span>${name}</span>`; b.onclick = () => { beendeText(); setzeWerkzeug(w); }; $('werkzeuge').append(b); }
 const wurzel = document.documentElement, thema = () => $('thema').setAttribute('aria-checked', wurzel.classList.contains('dunkel')); $('thema').onclick = () => { const d = wurzel.classList.toggle('dunkel'); thema(); try { localStorage.setItem('dastrudraw-thema', d ? 'dunkel' : 'hell'); } catch {} }; thema();
 setzeWerkzeug('wahl'); if (D.formen.length || D.linien.length) $('alles').click();
