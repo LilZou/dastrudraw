@@ -1,7 +1,7 @@
 // Aufruf: node --test tests/*.mjs
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
 const html = readFileSync(new URL('../dastrudraw.html', import.meta.url), 'utf8'), kern = html.match(/<script id="kern">([\s\S]*?)<\/script>/)[1];
-const K = new Function(kern + '\nreturn { leer, form, familie, kette, reihenfolge, ordneEin, verschiebe, loesche, kopiere, randpunkt, punkte, formAn, linieAn, zeilen, passeAn, alsSvg, ausSvg, raste, wegMitte, textFeld, zielForm, richteAus };')();
+const K = new Function(kern + '\nreturn { leer, form, familie, kette, reihenfolge, ordneEin, verschiebe, loesche, kopiere, randpunkt, punkte, formAn, linieAn, zeilen, passeAn, alsSvg, ausSvg, raste, wegMitte, textFeld, zielForm, richteAus, ordneInnen, innenZiele };')();
 const mass = (t, g) => t.length * g * .5, F = (id, art, x, y, b, h, mehr = {}) => ({ id, art, x, y, b, h, text: '', gr: 16, linie: '#1d2433', fuell: '#ffffff', strich: false, in: null, ...mehr });
 const L = (id, von, nach, mehr = {}) => ({ id, von, nach, knicke: [], spitze: 'e', punkt: false, strich: false, linie: '#1d2433', text: '', gr: 16, ...mehr });
 const ungefaehr = (a, b) => assert.ok(Math.hypot(a.x - b.x, a.y - b.y) < .01, JSON.stringify([a, b]));
@@ -55,4 +55,20 @@ test('Ausrichten und Verteilen', () => {
   const D = { formen: [F('a', 'r', 0, 0, 100, 40), F('b', 'r', 110, 17, 50, 60), F('i', 'r', 110, 17, 20, 60, { in: 'b' }), F('c', 'r', 400, 5, 100, 40)], linien: [] }, [a, b, i, c] = D.formen, ids = ['a', 'c', 'b', 'i'];
   K.richteAus(D, ids, 'zeile'); assert.deepEqual([a.y, b.y, i.y, c.y], [0, -10, -10, 0]); K.richteAus(D, ids, 'waagrecht'); assert.equal(b.x - 100, c.x - b.x - 50); assert.equal(i.x, b.x); assert.deepEqual([a.x, c.x], [0, 400]);
   K.richteAus(D, ['c', 'a', 'b'], 'spalte'); assert.deepEqual([a, b, c].map(f => f.x + f.b / 2), [450, 450, 450]); a.y = 7; b.y = 90; K.richteAus(D, ['b', 'a', 'c'], 'zeile'); assert.deepEqual([a, b, c].map(f => f.y + f.h / 2), [120, 120, 120]); // die zuerst gewählte bleibt
+});
+const lage = f => [f.x, f.y, f.b, f.h].map(w => +w.toFixed(2));
+test('Einpassen: schief gezeichnete Felder bekommen ringsum gleichen Rand', () => {
+  const D = { formen: [F('p', 'r', 0, 0, 240, 100), F('a', 'r', 8, 13, 118, 71, { in: 'p' }), F('z', 'r', 129, 9, 97, 80, { in: 'p' })], linien: [] }, [p, a, z] = D.formen; K.ordneInnen(D, p, 'rand', mass);
+  assert.deepEqual([a.x, a.y, a.h, z.y, z.h], [10, 10, 80, 10, 80]); assert.ok(Math.abs(a.x + a.b - z.x) < .01 && Math.abs(z.x + z.b - 230) < .01); const vorher = JSON.stringify(D.formen.map(lage)); K.ordneInnen(D, p, 'rand', mass); assert.equal(JSON.stringify(D.formen.map(lage)), vorher);
+});
+test('Einpassen: freier Teil für den Text des äußeren Rechtecks bleibt, bündig bleibt bündig', () => {
+  const D = { formen: [F('p', 'r', 0, 0, 200, 60), F('z', 'r', 120, 2, 78, 57, { in: 'p' })], linien: [] }, [p, z] = D.formen; K.ordneInnen(D, p, 'rand', mass); assert.deepEqual(lage(z), [120, 0, 80, 60]); K.ordneInnen(D, p, 'mitteX', mass); assert.equal(z.x, 120);
+});
+test('Einpassen untereinander und im Raster, samt Inhalt', () => {
+  let D = { formen: [F('p', 'r', 0, 0, 100, 200), F('a', 'r', 12, 9, 70, 80, { in: 'p' }), F('b', 'r', 9, 92, 80, 95, { in: 'p' }), F('i', 'k', 30, 100, 20, 20, { in: 'b' })], linien: [] }; K.ordneInnen(D, D.formen[0], 'rand', mass); const [, a, b, i] = D.formen; assert.deepEqual([a.x, a.b, b.x, b.b], [10, 80, 10, 80]); assert.ok(Math.abs(b.y - a.y - a.h) < .01 && Math.abs(b.y + b.h - 190) < .01); assert.equal(i.b, 20); assert.ok(i.y > b.y);
+  D = { formen: [F('p', 'r', 0, 0, 220, 220), ...[[12, 8], [112, 8], [12, 108], [112, 108]].map(([x, y], n) => F('q' + n, 'r', x, y, 100, 100, { in: 'p' }))], linien: [] }; K.ordneInnen(D, D.formen[0], 'rand', mass); assert.deepEqual(lage(D.formen[1]), [10, 10, 100, 100]); assert.deepEqual(lage(D.formen[4]), [110, 110, 100, 100]);
+});
+test('Mittig: Felder einer Reihe einzeln in der Höhe, gemeinsam in der Breite; Auswahl innen oder außen', () => {
+  const D = { formen: [F('p', 'r', 0, 0, 200, 100), F('a', 'r', 10, 5, 50, 40, { in: 'p' }), F('b', 'r', 60, 30, 50, 60, { in: 'p' })], linien: [] }, [p, a, b] = D.formen; K.ordneInnen(D, p, 'mitteY', mass); assert.deepEqual([a.y, b.y], [30, 20]); K.ordneInnen(D, p, 'mitteX', mass); assert.equal(b.x - a.x, 50);
+  assert.deepEqual(K.innenZiele(D, ['a']).map(f => f.id), ['p']); assert.deepEqual(K.innenZiele(D, ['p', 'b']).map(f => f.id), ['p']);
 });

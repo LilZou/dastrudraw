@@ -9,9 +9,12 @@ Das Programm ist bewusst neutral. Es gibt keine fertigen Datenstrukturen vor und
 - Bild kopieren, als PNG oder als SVG speichern. Die SVG-Datei lässt sich wieder öffnen und weiterbearbeiten.
 - Die Zeichnung übersteht ein Neuladen, wird aber beim Schließen des Tabs verworfen.
 
-Alles steckt in einer Datei, `dastrudraw.html`. Sie läuft ohne Internet und ohne Installation direkt im Browser. `icon.svg` und `icon.png` werden nur für die Webadresse gebraucht.
+Alles steckt in einer Datei, `dastrudraw.html`. Sie läuft ohne Internet und ohne Installation direkt im Browser. `index.html`, `icon.svg` und `icon.png` werden nur für die Webadresse gebraucht.
 
-**Tests:** `node --test tests/*.mjs`
+- **Im Browser:** https://maphinf.de/dastrudraw/
+- **iPad:** die Adresse in Safari öffnen, dann Teilen → „Zum Home-Bildschirm“
+- **Ohne Internet:** `dastrudraw.html` herunterladen und per Doppelklick öffnen
+- **Tests:** `node --test tests/*.mjs`
 
 ## Lizenz
 

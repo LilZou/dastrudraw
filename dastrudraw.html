@@ -172,6 +172,35 @@ function richteAus(D, ids, art) {
   else { const n = l.at(-1), luecke = (n[a] + n[b] - l[0][a] - l.reduce((s, f) => s + f[b], 0)) / (l.length - 1); let p = l[0][a]; for (const f of l) { const d = p - f[a]; verschiebe(D, [f.id], quer ? d : 0, quer ? 0 : d); p += f[b] + luecke; } }
 }
 
+/* ---------- Inneres im Rechteck p anordnen: art 'mitteX' | 'mitteY' | 'rand' (ringsum gleicher Rand, Felder schließen aneinander an) ---------- */
+function setzeRechteck(D, f, x, y, b, h) { // samt Inhalt
+  const sx = b / f.b, sy = h / f.h, a = { ...f };
+  for (const k of kinder(D, f.id)) { const nx = x + (k.x - a.x) * sx, ny = y + (k.y - a.y) * sy; if (k.art === 'r') setzeRechteck(D, k, nx, ny, k.b * sx, k.h * sy); else verschiebe(D, [k.id], nx + k.b * (sx - 1) / 2 - k.x, ny + k.h * (sy - 1) / 2 - k.y); }
+  Object.assign(f, { x, y, b, h });
+}
+function ordneInnen(D, p, art, mass) {
+  const k = kinder(D, p.id); if (!k.length) return;
+  const kasten = () => { const x = Math.min(...k.map(c => c.x)), y = Math.min(...k.map(c => c.y)); return { x, y, b: Math.max(...k.map(c => c.x + c.b)) - x, h: Math.max(...k.map(c => c.y + c.h)) - y }; }, a = kasten();
+  /* nebeneinander oder untereinander? Kleine Überlappungen vom Zeichnen nach Augenmaß zählen nicht */
+  const folge = (x, b) => { const l = [...k].sort((f, g) => f[x] + f[b] / 2 - g[x] - g[b] / 2); return l.every((f, i) => !i || l[i - 1][x] + l[i - 1][b] - f[x] <= Math.min(f[b], l[i - 1][b]) * .3) ? l : null; }, reihe = folge('x', 'b'), spalte = folge('y', 'h');
+  /* Bleibt an einer Seite viel frei, steht dort Text des äußeren Rechtecks (oder kommt noch hin): Platz lassen */
+  const rand = { l: a.x - p.x, r: p.x + p.b - a.x - a.b, o: a.y - p.y, u: p.y + p.h - a.y - a.h }, gegen = { l: 'r', r: 'l', o: 'u', u: 'o' }, frei = Object.keys(rand).find(s => rand[s] > (s === 'l' || s === 'r' ? p.b : p.h) * .3 && rand[s] > 2.5 * Math.max(4, rand[gegen[s]])) ?? '';
+  if (art !== 'rand') {
+    const quer = art === 'mitteX', [x, b] = quer ? ['x', 'b'] : ['y', 'h'], einzeln = quer ? spalte && !reihe || k.length === 1 : !!reihe; if (quer ? 'lr'.includes(frei) && frei : 'ou'.includes(frei) && frei) return;
+    for (const c of k) { const m = einzeln ? c[x] + c[b] / 2 : a[x] + a[b] / 2, d = p[x] + p[b] / 2 - m; verschiebe(D, [c.id], quer ? d : 0, quer ? 0 : d); } return;
+  }
+  const werte = Object.keys(rand).filter(s => s !== frei).map(s => rand[s]).sort((x, y) => x - y), mitteWert = werte[Math.floor((werte.length - 1) / 2)], m = mitteWert < 4 ? 0 : Math.max(5, Math.min(20, Math.round(mitteWert / 5) * 5));
+  const z = { x: frei === 'l' ? a.x : p.x + m, y: frei === 'o' ? a.y : p.y + m }; z.b = (frei === 'r' ? a.x + a.b : p.x + p.b - m) - z.x; z.h = (frei === 'u' ? a.y + a.h : p.y + p.h - m) - z.y; if (z.b < 10 || z.h < 10) return;
+  const nurRechtecke = k.every(c => c.art === 'r'), l = nurRechtecke ? reihe ?? spalte : null;
+  if (l) {
+    const [x, b, y, h] = reihe ? ['x', 'b', 'y', 'h'] : ['y', 'h', 'x', 'b'], luecken = l.slice(1).map((f, i) => f[x] - l[i][x] - l[i][b]), schnitt = luecken.reduce((s, w) => s + w, 0) / Math.max(1, luecken.length), g = schnitt < 6 ? 0 : Math.max(5, Math.min(20, Math.round(schnitt / 5) * 5)), je = (z[b] - g * luecken.length) / l.reduce((s, f) => s + f[b], 0);
+    let o = z[x]; for (const f of l) { const w = f[b] * je; if (reihe) setzeRechteck(D, f, o, z.y, w, z.h); else setzeRechteck(D, f, z.x, o, z.b, w); o += w + g; }
+  } else for (const c of k) { const nx = z.x + (c.x - a.x) * z.b / a.b, ny = z.y + (c.y - a.y) * z.h / a.h; if (c.art === 'r') setzeRechteck(D, c, nx, ny, c.b * z.b / a.b, c.h * z.h / a.h); else verschiebe(D, [c.id], nx + c.b * (z.b / a.b - 1) / 2 - c.x, ny + c.h * (z.h / a.h - 1) / 2 - c.y); }
+  for (const c of k) if (c.art === 'r' && c.text) passeAn(D, c, mass); // falls ein Feld schmaler wurde als sein Text
+}
+/* Gemeint ist das gewählte Rechteck mit Inhalt oder, wenn ein inneres gewählt ist, das umgebende */
+const innenZiele = (D, ids) => [...new Set(aussen(D, ids).map(f => kinder(D, f.id).length ? f.id : f.in).filter(Boolean))].map(i => form(D, i));
+
 /* ---------- Ausgabe ---------- */
 const xml = t => String(t).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), z1 = n => +n.toFixed(2);
 function textSvg(l, x, y, gr, farbe, mehr = '') { const o = y - (l.length - 1) * gr * .6 + gr * .35; return l.map((t, i) => `<text x="${z1(x)}" y="${z1(o + i * gr * 1.2)}" font-family="Arial,Helvetica,sans-serif" font-size="${gr}" text-anchor="middle" fill="${farbe}"${mehr}>${xml(t)}</text>`).join(''); }
@@ -274,6 +303,8 @@ function zeigeEigen() {
   if (t.some(o => o.text)) gruppe('Schrift', ...[[14, 'Klein'], [GR, 'Mittel'], [28, 'Groß']].map(([w, n]) => knopf(`<b style="font-size:${Math.round(w * .75) + 2}px">A</b>`, n, setze(t, 'gr', w), t.every(o => o.gr === w))));
   const n = aussen(D, wahl).length, richte = (art, titel, d) => { const b = knopf(`<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`, titel, () => { richteAus(D, wahl, art); wahl.forEach(i => form(D, i) && ordneEin(D, i)); merke(); }); if (art !== 'zeile' && art !== 'spalte') b.disabled = n < 3; return b; };
   if (n > 1) gruppe('Ausrichten', richte('zeile', 'Auf die Höhe der zuerst gewählten Form setzen', 'M2 12h2M20 12h2M4 7h6v10H4zM14 9h6v6h-6zM10 12h4'), richte('spalte', 'Genau unter oder über die zuerst gewählte Form setzen', 'M12 2v2M12 20v2M7 4h10v6H7zM9 14h6v6H9zM12 10v4'), richte('waagrecht', 'Waagrecht gleichmäßig verteilen (ab 3 Formen)', 'M3 4v16M21 4v16M9 8h6v8H9z'), richte('senkrecht', 'Senkrecht gleichmäßig verteilen (ab 3 Formen)', 'M4 3h16M4 21h16M8 9h8v6H8z'));
+  const ziele = innenZiele(D, wahl), innen = (art, titel, d) => knopf(`<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`, titel, () => { ziele.forEach(p => ordneInnen(D, p, art, mass)); merke(); });
+  if (ziele.length) gruppe('Inneres', innen('rand', 'Inneres einpassen: ringsum gleicher Rand', 'M2 4h20v16H2zM6 8h7v8H6zM13 8h5v8h-5z'), innen('mitteX', 'Inneres waagrecht mittig', 'M2 4h20v16H2zM9 9h6v6H9zM2 12h4M18 12h4'), innen('mitteY', 'Inneres senkrecht mittig', 'M2 4h20v16H2zM9 9h6v6H9zM12 4v2M12 18v2'));
   gruppe('', ...(t.length === 1 ? [knopf('Beschriften', 'Beschriften (Doppelklick oder einfach lostippen)', () => schreibe(t[0]))] : []), ...(F.length ? [knopf('Duplizieren', 'Duplizieren (Strg+D)', dupliziere)] : []), knopf('Löschen', 'Löschen (Entf)', entferne));
 }
 function dupliziere() { // nochmal duplizieren wiederholt den Abstand der letzten Kopie
