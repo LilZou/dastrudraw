@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<!-- DaStruDraw, © 2026 Patrick Hetzel. Freie Software unter der GNU GPL, Version 3 oder neuer: https://www.gnu.org/licenses/gpl-3.0.html
+     Eine Datei, läuft ohne Server und ohne Internet. -->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DaStruDraw</title>
+<meta name="apple-mobile-web-app-title" content="DaStruDraw">
+<link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon.png">
+<script>try { const m = localStorage.getItem('dastrudraw-thema'); if (m ? m === 'dunkel' : matchMedia('(prefers-color-scheme:dark)').matches) document.documentElement.classList.add('dunkel'); } catch {}</script>
+<style>
+:root { --grund:#e9eef3; --leiste:#fff; --text:#22304a; --leise:#56637a; --rand:#b9c4d1; --blau:#2f80b9; --blaudunkel:#1f6496; --hell:#e3eff8; }
+.dunkel { --grund:#161c26; --leiste:#222b39; --text:#eaf0f7; --leise:#a9b6c7; --rand:#4a586c; --blau:#3d8fc9; --blaudunkel:#8cc4ec; --hell:#2c3f54; color-scheme:dark; }
+* { box-sizing:border-box; margin:0; } [hidden] { display:none !important; }
+html, body { height:100%; } body { display:flex; flex-direction:column; background:var(--grund); color:var(--text); font:16px/1.4 "Segoe UI",system-ui,sans-serif; overflow:hidden; -webkit-user-select:none; user-select:none; -webkit-text-size-adjust:100%; }
+header { display:flex; flex-wrap:wrap; align-items:center; gap:8px 18px; padding:max(8px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 8px max(14px,env(safe-area-inset-left)); background:var(--leiste); border-bottom:1px solid var(--rand); }
+h1 { font-size:21px; font-weight:700; letter-spacing:-.01em; } .gruppe { display:flex; gap:4px; align-items:center; } .rechts { margin-left:auto; }
+button { font:inherit; font-size:15px; color:inherit; background:none; border:1px solid transparent; border-radius:8px; min-height:44px; min-width:44px; padding:0 11px; display:inline-flex; align-items:center; justify-content:center; gap:7px; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+button:hover { background:var(--hell); } button:disabled { opacity:.35; cursor:default; background:none; } button svg { width:22px; height:22px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+button[aria-pressed=true] { background:var(--blau); color:#fff; } .haupt { background:var(--blau); color:#fff; font-weight:600; } .haupt:hover { background:var(--blaudunkel); } .haupt:disabled { background:var(--blau); } .dunkel .haupt:hover:enabled { background:#4d9fd9; }
+:focus-visible { outline:3px solid var(--blaudunkel); outline-offset:1px; }
+#flaeche { position:relative; flex:1; min-height:0; overflow:hidden; background:#fff; } #blatt { position:absolute; inset:0; width:100%; height:100%; touch-action:none; display:block; } #blatt.zeichnen { cursor:crosshair; }
+#leer { position:absolute; inset:0; display:grid; place-items:center; text-align:center; color:#56637a; font-size:18px; pointer-events:none; padding:24px; }
+#eingabe { position:absolute; resize:none; overflow:hidden; border:2px solid #2f80b9; border-radius:4px; background:#fff; color:#1d2433; text-align:center; font-family:Arial,Helvetica,sans-serif; line-height:1.2; padding:4px; outline:none; -webkit-user-select:text; user-select:text; }
+#eigen { position:absolute; left:10px; right:10px; bottom:14px; width:fit-content; margin:0 auto; display:flex; flex-wrap:wrap; justify-content:center; gap:4px 14px; padding:6px 12px; background:var(--leiste); border:1px solid var(--rand); border-radius:14px; box-shadow:0 3px 14px #22304a2e; }
+#eigen .gruppe > span { font-size:14px; color:var(--leise); margin-right:2px; } .farbe { min-width:36px; min-height:44px; padding:0; } .farbe i { width:24px; height:24px; border-radius:50%; border:1.5px solid #7c8899; } .farbe[aria-pressed=true] { background:none; } .farbe[aria-pressed=true] i { outline:3px solid var(--blau); outline-offset:2px; }
+#zoom { position:absolute; right:12px; top:12px; display:flex; flex-direction:column; background:var(--leiste); border:1px solid var(--rand); border-radius:10px; } #groesser, #kleiner { font-size:23px; }
+footer { display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px 18px; padding:5px max(14px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left)); font-size:14px; color:var(--leise); background:var(--leiste); border-top:1px solid var(--rand); } footer a { color:inherit; margin-left:12px; }
+@media (max-width:1480px) { .kurz span { display:none; } } @media (max-width:640px) { header { gap:4px 6px; } h1 { font-size:18px; } button { padding:0 8px; } #werkzeuge { order:3; width:100%; justify-content:space-between; } #werkzeuge span { display:none; } #hilfe { display:none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>DaStruDraw</h1>
+  <div class="gruppe" id="werkzeuge" role="group" aria-label="Werkzeug"></div>
+  <div class="gruppe"><button id="zurueck" aria-label="Rückgängig" title="Rückgängig (Strg+Z)"><svg viewBox="0 0 24 24"><path d="M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3" transform="translate(0 -2)"/></svg></button><button id="vor" aria-label="Wiederholen" title="Wiederholen (Strg+Y)"><svg viewBox="0 0 24 24"><path d="M15 5l5 5-5 5M20 10H10a6 6 0 0 0 0 12h3" transform="translate(0 -2)"/></svg></button></div>
+  <div class="gruppe rechts kurz"><button id="neu" title="Neue Zeichnung"><svg viewBox="0 0 24 24"><path d="M14 3H6v18h12V7zM14 3v4h4"/></svg><span>Neu</span></button><button id="oeffnen" title="Gespeicherte SVG-Datei öffnen"><svg viewBox="0 0 24 24"><path d="M3 19V5h6l2 3h10v11z"/></svg><span>Öffnen</span></button><button id="alssvg" title="Als SVG speichern, lässt sich hier wieder öffnen"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>SVG</button><button id="alspng" title="Als PNG-Bild speichern"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>PNG</button><button id="kopieren" class="haupt" title="Bild kopieren und zum Beispiel in Word einfügen">Bild kopieren</button><button id="thema" role="switch" aria-label="Dunkle Oberfläche" title="Hell oder dunkel"><svg viewBox="0 0 24 24"><path d="M20 14.600A8.600 8.600 0 0 1 9.400 4 8.600 8.600 0 1 0 20 14.600Z"/></svg></button></div>
+</header>
+<div id="flaeche">
+  <svg id="blatt" aria-label="Zeichenfläche"><defs><pattern id="punkte" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="1" fill="#cfd8e2"/></pattern></defs><rect id="raster" width="100%" height="100%" fill="url(#punkte)"/><g id="welt"><g id="bild"></g><g id="auf"></g></g></svg>
+  <p id="leer">Wähle oben eine Form und ziehe sie hier auf.</p>
+  <textarea id="eingabe" rows="1" hidden spellcheck="false" aria-label="Beschriftung"></textarea>
+  <div id="zoom"><button id="groesser" aria-label="Vergrößern">+</button><button id="kleiner" aria-label="Verkleinern">−</button><button id="alles" aria-label="Ganze Zeichnung zeigen" title="Ganze Zeichnung zeigen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div>
+  <div id="eigen" hidden></div>
+</div>
+<footer><span id="hilfe" role="status"></span><span>© 2026 Patrick Hetzel<a href="https://maphinf.de">MaPhInf</a><a href="https://maphinf.de/impressum.html">Impressum</a><a href="https://maphinf.de/datenschutz.html">Datenschutz</a></span></footer>
+<input type="file" id="datei" accept=".svg,image/svg+xml" hidden>
+<script id="kern">
+'use strict';
+/* ---------- Kern: ohne Oberfläche, wird auch von tests/kern.test.mjs geladen ----------
+   Zeichnung: { formen, linien }
+   Form: { id, art: r (Rechteck) | k (Kreis) | t (Text), x, y, b, h, text, gr, linie, fuell, strich, in: id der umgebenden Form oder null }
+   Linie: { id, von, nach: { f: Form-id } oder { x, y }, knicke: [{x, y}], spitze: '' | 'e' | 'be', punkt, strich, linie, text, gr } */
+const leer = () => ({ formen: [], linien: [] }), SCHWARZ = '#1d2433';
+const form = (D, id) => D.formen.find(f => f.id === id);
+const mitte = f => ({ x: f.x + f.b / 2, y: f.y + f.h / 2 });
+const enthaelt = (a, b) => a.x <= b.x + 1 && a.y <= b.y + 1 && a.x + a.b >= b.x + b.b - 1 && a.y + a.h >= b.y + b.h - 1 && a.b * a.h > b.b * b.h;
+const kinder = (D, id) => D.formen.filter(f => f.in === id);
+const familie = (D, id) => [id, ...kinder(D, id).flatMap(k => familie(D, k.id))];
+const kette = (D, id) => { const l = []; for (let f = form(D, id); f; f = form(D, f.in)) l.unshift(f.id); return l; }; // von außen nach innen
+const reihenfolge = (D, id = null) => D.formen.filter(f => f.in === id).flatMap(f => [f, ...reihenfolge(D, f.id)]); // Äußeres zuerst gezeichnet
+
+/* Liegt eine Form ganz in einem Rechteck, gehört sie dazu. fangen: auch umgekehrt Formen aufnehmen, die jetzt in f liegen */
+function ordneEin(D, id, fangen) {
+  const f = form(D, id), eigene = new Set(familie(D, id));
+  f.in = D.formen.filter(p => p.art === 'r' && !eigene.has(p.id) && enthaelt(p, f)).sort((a, b) => a.b * a.h - b.b * b.h)[0]?.id ?? null;
+  if (!fangen) return;
+  for (const k of kinder(D, id)) if (!enthaelt(f, k)) k.in = f.in;
+  if (f.art === 'r') for (const g of D.formen) if (g !== f && g.in === f.in && enthaelt(f, g)) g.in = id;
+}
+function verschiebe(D, ids, dx, dy) {
+  const alle = new Set(ids.flatMap(id => form(D, id) ? familie(D, id) : [])), dabei = e => e.f !== undefined ? alle.has(e.f) : false;
+  for (const f of D.formen) if (alle.has(f.id)) { f.x += dx; f.y += dy; }
+  for (const l of D.linien) {
+    const selbst = ids.includes(l.id);
+    for (const e of [l.von, l.nach]) if (e.f === undefined && selbst) { e.x += dx; e.y += dy; }
+    if (dabei(l.von) && dabei(l.nach) || selbst && [l.von, l.nach].every(e => e.f === undefined || dabei(e))) for (const k of l.knicke) { k.x += dx; k.y += dy; }
+  }
+}
+function loesche(D, ids) {
+  const weg = new Set(ids.flatMap(id => form(D, id) ? familie(D, id) : [id]));
+  D.formen = D.formen.filter(f => !weg.has(f.id)); D.linien = D.linien.filter(l => !weg.has(l.id) && !weg.has(l.von.f) && !weg.has(l.nach.f));
+}
+/* Kopie mit neuen ids; Linien kommen mit, wenn beide Enden dabei sind. Liefert die neuen ids zur Auswahl */
+function kopiere(Q, ids, Z, dx, dy, neueId) {
+  const alle = new Set(ids.flatMap(id => form(Q, id) ? familie(Q, id) : [])), neu = new Map(), ab = e => e.f !== undefined ? { f: neu.get(e.f) } : { x: e.x + dx, y: e.y + dy };
+  for (const f of Q.formen) if (alle.has(f.id)) neu.set(f.id, neueId());
+  const formen = Q.formen.filter(f => alle.has(f.id)).map(f => ({ ...f, id: neu.get(f.id), in: neu.get(f.in) ?? null, x: f.x + dx, y: f.y + dy }));
+  const linien = Q.linien.filter(l => [l.von, l.nach].every(e => e.f === undefined ? ids.includes(l.id) : alle.has(e.f))).map(l => { const id = neueId(); neu.set(l.id, id); return { ...l, id, von: ab(l.von), nach: ab(l.nach), knicke: l.knicke.map(k => ({ x: k.x + dx, y: k.y + dy })) }; });
+  Z.formen.push(...formen); Z.linien.push(...linien); return ids.map(i => neu.get(i)).filter(Boolean);
+}
+
+/* Punkt auf dem Rand von f in Richtung ziel */
+function randpunkt(f, ziel) {
+  const m = mitte(f), dx = ziel.x - m.x, dy = ziel.y - m.y; if (!dx && !dy) return m;
+  const t = f.art === 'k' ? f.b / 2 / Math.hypot(dx, dy) : Math.min(dx ? f.b / 2 / Math.abs(dx) : Infinity, dy ? f.h / 2 / Math.abs(dy) : Infinity);
+  return { x: m.x + dx * t, y: m.y + dy * t };
+}
+function punkte(D, l) {
+  const ort = e => e.f !== undefined ? mitte(form(D, e.f)) : e, p = [ort(l.von), ...l.knicke, ort(l.nach)];
+  /* Pfeil zwischen übereinander oder nebeneinander liegenden Formen gerade halten, wenn sie sich genügend überdecken */
+  if (!l.knicke.length) {
+    const a = form(D, l.von.f), b = form(D, l.nach.f), klemme = (w, u, o) => Math.max(u, Math.min(o, w)), eck = f => f ? f.art !== 'k' : true;
+    if (eck(a) && eck(b) && (a || b)) {
+      const A = a ?? { x: p[0].x, y: p[0].y, b: 0, h: 0 }, B = b ?? { x: p[1].x, y: p[1].y, b: 0, h: 0 };
+      for (const [x, y, br, ho] of [['x', 'y', 'b', 'h'], ['y', 'x', 'h', 'b']]) {
+        const u = Math.max(A[x], B[x]), o = Math.min(A[x] + A[br], B[x] + B[br]), klein = Math.min(A[br], B[br]);
+        const getrennt = A[y] + A[ho] <= B[y] || B[y] + B[ho] <= A[y];
+        if (getrennt && o - u >= klein * .5) { const w = klemme(klein === A[br] ? A[x] + A[br] / 2 : B[x] + B[br] / 2, u, o), erst = A[y] < B[y]; return [{ [x]: w, [y]: erst ? A[y] + A[ho] : A[y] }, { [x]: w, [y]: erst ? B[y] : B[y] + B[ho] }]; }
+      }
+    }
+  }
+  const a = form(D, l.von.f), b = form(D, l.nach.f), erg = [...p]; if (a) erg[0] = randpunkt(a, p[1]); if (b) erg[erg.length - 1] = randpunkt(b, p.at(-2)); return erg;
+}
+function wegMitte(p) { const s = p.slice(1).map((q, i) => Math.hypot(q.x - p[i].x, q.y - p[i].y)); let r = s.reduce((a, b) => a + b, 0) / 2; for (let i = 0; i < s.length; i++) { if (r <= s[i]) { const t = s[i] ? r / s[i] : 0; return { x: p[i].x + (p[i + 1].x - p[i].x) * t, y: p[i].y + (p[i + 1].y - p[i].y) * t }; } r -= s[i]; } return p[0]; }
+function abstand(q, a, b) { const dx = b.x - a.x, dy = b.y - a.y, n = dx * dx + dy * dy, t = n ? Math.max(0, Math.min(1, ((q.x - a.x) * dx + (q.y - a.y) * dy) / n)) : 0; return Math.hypot(q.x - a.x - t * dx, q.y - a.y - t * dy); }
+const formAn = (D, q) => reihenfolge(D).filter(f => f.art === 'k' ? Math.hypot(q.x - f.x - f.b / 2, q.y - f.y - f.h / 2) <= f.b / 2 : q.x >= f.x && q.x <= f.x + f.b && q.y >= f.y && q.y <= f.y + f.h).at(-1) ?? null;
+const linieAn = (D, q, nah) => D.linien.findLast(l => { const p = punkte(D, l), m = wegMitte(p); return p.slice(1).some((e, i) => abstand(q, p[i], e) <= nah) || l.text && Math.hypot(q.x - m.x, q.y - m.y) < 14; }) ?? null;
+
+/* ---------- Text: mass(Text, Größe) liefert die Breite ---------- */
+function zeilen(text, breite, gr, mass) {
+  return text.split('\n').flatMap(abs => { const l = ['']; for (const w of abs.split(/\s+/).filter(Boolean)) { const t = l.at(-1) ? l.at(-1) + ' ' + w : w; if (l.at(-1) && mass(t, gr) > breite) l.push(w); else l[l.length - 1] = t; } return l; });
+}
+/* Platz für den Text: ganze Form, bei Rechtecken mit Inhalt der größte freie Streifen daneben, darüber oder darunter */
+function textFeld(D, f) {
+  const k = f.art === 'r' ? kinder(D, f.id) : []; if (!k.length) return { x: f.x, y: f.y, b: f.b, h: f.h, seite: '' };
+  const l = Math.min(...k.map(c => c.x)), o = Math.min(...k.map(c => c.y)), r = Math.max(...k.map(c => c.x + c.b)), u = Math.max(...k.map(c => c.y + c.h));
+  return [{ x: f.x, y: f.y, b: l - f.x, h: f.h, seite: 'l' }, { x: r, y: f.y, b: f.x + f.b - r, h: f.h, seite: 'r' }, { x: f.x, y: f.y, b: f.b, h: o - f.y, seite: 'o' }, { x: f.x, y: u, b: f.b, h: f.y + f.h - u, seite: 'u' }].reduce((a, b) => b.b * b.h > a.b * a.h + 1 ? b : a);
+}
+const textBreite = (D, f) => f.art === 't' ? Infinity : f.art === 'k' ? f.b * .84 : Math.max(10, textFeld(D, f).b - 12);
+/* Rechteck p höher oder breiter machen; Inneres, das über die ganze Höhe oder Breite geht, wächst mit */
+function dehne(D, p, x, y, b, h) {
+  for (const k of kinder(D, p.id)) { const ganzH = Math.abs(k.y - p.y) < 1 && Math.abs(k.y + k.h - p.y - p.h) < 1, ganzB = Math.abs(k.x - p.x) < 1 && Math.abs(k.x + k.b - p.x - p.b) < 1; if (k.art === 'r' && ganzH && h > p.h) dehne(D, k, k.x, y, k.b, h); if (k.art === 'r' && ganzB && b > p.b) dehne(D, k, x, k.y, b, k.h); }
+  Object.assign(p, { x, y, b, h });
+}
+/* Form so weit vergrößern, dass der Text hineinpasst; umgebende Rechtecke wachsen mit */
+function passeAn(D, f, mass) {
+  const m = mitte(f), wort = Math.max(0, ...f.text.split(/\s+/).map(w => mass(w, f.gr))), zh = f.gr * 1.2;
+  if (f.art === 't') { const z = f.text.split('\n'); f.b = Math.max(20, ...z.map(t => mass(t, f.gr) + 8)); f.h = z.length * zh + 6; f.x = m.x - f.b / 2; f.y = m.y - f.h / 2; }
+  else if (f.art === 'k' && f.text) { let d = f.b; for (; d < 2000; d += 4) { const z = zeilen(f.text, d * .84, f.gr, mass), h = z.length * zh; if (z.every((t, i) => Math.hypot(mass(t, f.gr) / 2, Math.max(Math.abs(i * zh - h / 2), Math.abs((i + 1) * zh - h / 2)) * .8) <= d / 2 - 2)) break; } f.b = f.h = d; f.x = m.x - d / 2; f.y = m.y - d / 2; }
+  else if (f.text) {
+    const s = textFeld(D, f), db = Math.max(0, Math.ceil(wort + 13 - s.b)), frei = f.in === null && !s.seite, innen = kinder(D, f.id).map(k => k.id);
+    if (db) { if (s.seite === 'l') verschiebe(D, innen, db, 0); dehne(D, f, frei ? f.x - db / 2 : f.x, f.y, f.b + db, f.h); }
+    const dh = Math.max(0, Math.ceil(zeilen(f.text, s.b + db - 12, f.gr, mass).length * zh + 8 - s.h));
+    if (dh) { if (s.seite === 'o') verschiebe(D, innen, 0, dh); dehne(D, f, f.x, f.y, f.b, f.h + dh); }
+  }
+  for (let k = f, p = form(D, f.in); p; k = p, p = form(D, p.in)) { const x = Math.min(p.x, k.x), y = Math.min(p.y, k.y), r = Math.max(p.x + p.b, k.x + k.b), u = Math.max(p.y + p.h, k.y + k.h); if (x < p.x || y < p.y || r > p.x + p.b || u > p.y + p.h) dehne(D, p, x, y, r - x, u - y); }
+}
+
+/* ---------- Ausgabe ---------- */
+const xml = t => String(t).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), z1 = n => +n.toFixed(2);
+function textSvg(l, x, y, gr, farbe, mehr = '') { const o = y - (l.length - 1) * gr * .6 + gr * .35; return l.map((t, i) => `<text x="${z1(x)}" y="${z1(o + i * gr * 1.2)}" font-family="Arial,Helvetica,sans-serif" font-size="${gr}" text-anchor="middle" fill="${farbe}"${mehr}>${xml(t)}</text>`).join(''); }
+function spitzeSvg(von, zu, farbe) { const w = Math.atan2(zu.y - von.y, zu.x - von.x), e = (a, r) => `${z1(zu.x - r * Math.cos(w + a))} ${z1(zu.y - r * Math.sin(w + a))}`; return `<path d="M${z1(zu.x)} ${z1(zu.y)}L${e(.4, 13)}L${e(-.4, 13)}Z" fill="${farbe}"/>`; }
+const strichSvg = o => o.strich ? ' stroke-dasharray="7 5"' : '';
+function formSvg(D, f, mass) {
+  const m = mitte(f), a = `fill="${f.fuell}" stroke="${f.linie}" stroke-width="2"${strichSvg(f)}`;
+  const l = f.text ? zeilen(f.text, textBreite(D, f), f.gr, mass) : [], w = mitte(textFeld(D, f));
+  return (f.art === 'r' ? `<rect x="${z1(f.x)}" y="${z1(f.y)}" width="${z1(f.b)}" height="${z1(f.h)}" ${a}/>` : f.art === 'k' ? `<circle cx="${z1(m.x)}" cy="${z1(m.y)}" r="${z1(f.b / 2)}" ${a}/>` : '') + textSvg(l, w.x, w.y, f.gr, f.art === 't' ? f.linie : SCHWARZ);
+}
+function linieSvg(D, l) {
+  const p = punkte(D, l), k = p.map(q => ({ ...q })), kuerze = (i, j) => { const n = Math.hypot(p[j].x - p[i].x, p[j].y - p[i].y); if (n > 9) { k[i].x += (p[j].x - p[i].x) / n * 9; k[i].y += (p[j].y - p[i].y) / n * 9; } }; // Linie endet in der Spitze
+  if (l.spitze) kuerze(p.length - 1, p.length - 2); if (l.spitze === 'be') kuerze(0, 1); const m = wegMitte(p);
+  return `<path d="M${k.map(q => z1(q.x) + ' ' + z1(q.y)).join('L')}" fill="none" stroke="${l.linie}" stroke-width="2" stroke-linejoin="round"${strichSvg(l)}/>` + (l.spitze ? spitzeSvg(p.at(-2), p.at(-1), l.linie) : '') + (l.spitze === 'be' ? spitzeSvg(p[1], p[0], l.linie) : '') + (l.punkt ? `<circle cx="${z1(p[0].x)}" cy="${z1(p[0].y)}" r="4.5" fill="${l.linie}"/>` : '') + (l.text ? textSvg(l.text.split('\n'), m.x, m.y, l.gr, l.linie, ' stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke"') : '');
+}
+const inhalt = (D, mass) => reihenfolge(D).map(f => formSvg(D, f, mass)).join('') + D.linien.map(l => linieSvg(D, l)).join('');
+function grenzen(D, mass) {
+  const p = [...D.formen.flatMap(f => { const w = 0; return [{ x: f.x - w, y: f.y }, { x: f.x + f.b + w, y: f.y + f.h }]; }), ...D.linien.flatMap(l => { const q = punkte(D, l), m = wegMitte(q), w = l.text ? Math.max(...l.text.split('\n').map(t => mass(t, l.gr))) / 2 : 0; return [...q, { x: m.x - w, y: m.y - 10 }, { x: m.x + w, y: m.y + 10 }]; })];
+  if (!p.length) return { x: 0, y: 0, b: 100, h: 60 }; const x = Math.min(...p.map(q => q.x)) - 10, y = Math.min(...p.map(q => q.y)) - 10; return { x, y, b: Math.max(...p.map(q => q.x)) + 10 - x, h: Math.max(...p.map(q => q.y)) + 10 - y };
+}
+/* Die Zeichnung steckt zusätzlich als Daten in der SVG-Datei, damit man sie wieder öffnen kann */
+function alsSvg(D, mass) { const g = grenzen(D, mass); return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${[g.x, g.y, g.b, g.h].map(z1).join(' ')}" width="${Math.ceil(g.b)}" height="${Math.ceil(g.h)}"><metadata id="dastrudraw">${xml(JSON.stringify({ version: 1, ...D }))}</metadata>${inhalt(D, mass)}</svg>`; }
+function ausSvg(t) {
+  const m = /<metadata id="dastrudraw">([\s\S]*?)<\/metadata>/.exec(t), fehl = 'Diese Datei wurde nicht mit DaStruDraw gespeichert.'; if (!m) throw new Error(fehl);
+  let d; try { d = JSON.parse(m[1].replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&')); } catch { throw new Error(fehl); } return pruefe(d);
+}
+function pruefe(d) { // nur Bekanntes übernehmen, alles andere verwerfen
+  if (!Array.isArray(d?.formen) || !Array.isArray(d.linien)) throw new Error('Die Datei ist beschädigt.');
+  const zahl = (n, u = -1e5, o = 1e5) => { if (!Number.isFinite(n)) throw new Error('Die Datei ist beschädigt.'); return Math.max(u, Math.min(o, n)); }, farbe = (c, e) => /^(#[0-9a-f]{6}|none)$/i.test(c) ? c : e, id = i => String(i), stil = o => ({ text: String(o.text ?? ''), gr: zahl(o.gr ?? 16, 6, 80), linie: farbe(o.linie, SCHWARZ), strich: !!o.strich });
+  const formen = d.formen.map(f => ({ id: id(f.id), art: ['r', 'k', 't'].includes(f.art) ? f.art : 'r', x: zahl(f.x), y: zahl(f.y), b: zahl(f.b, 1), h: zahl(f.h, 1), ...stil(f), fuell: farbe(f.fuell, '#ffffff'), in: null })), da = new Set(formen.map(f => f.id)); if (da.size !== formen.length) throw new Error('Die Datei ist beschädigt.');
+  const ende = e => e?.f !== undefined ? { f: id(e.f) } : { x: zahl(e?.x), y: zahl(e?.y) }, D = { formen, linien: d.linien.map(l => ({ id: id(l.id), von: ende(l.von), nach: ende(l.nach), knicke: (Array.isArray(l.knicke) ? l.knicke : []).map(k => ({ x: zahl(k.x), y: zahl(k.y) })), spitze: ['', 'e', 'be'].includes(l.spitze) ? l.spitze : '', punkt: !!l.punkt, ...stil(l) })).filter(l => [l.von, l.nach].every(e => e.f === undefined || da.has(e.f))) };
+  d.formen.forEach((f, i) => { const p = f.in == null ? null : id(f.in); if (p !== null && da.has(p) && !familie(D, formen[i].id).includes(p)) formen[i].in = p; }); return D;
+}
+
+/* ---------- Einrasten: Kanten und Mitten an anderen Formen ausrichten ----------
+   werte: Stellen der bewegten Form; liefert Verschiebung und Hilfslinie */
+function raste(werte, ziele, nah) { let best = null; for (const w of werte) for (const z of ziele) { const d = z - w; if (Math.abs(d) <= nah && (!best || Math.abs(d) < Math.abs(best.d) - .01)) best = { d, z }; } return best; }
+const stellen = (f, a, l) => [f[a], f[a] + f[l] / 2, f[a] + f[l]];
+</script>
+<script>
+'use strict';
+const $ = i => document.getElementById(i), stift = document.createElement('canvas').getContext('2d');
+const mass = (t, gr) => { stift.font = `${gr}px Arial, Helvetica, sans-serif`; return stift.measureText(t).width; };
+const neueId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8), klon = o => JSON.parse(JSON.stringify(o));
+const WERKZEUGE = {
+  wahl: ['Auswählen', '<path d="M6 3l12 10-5.500.8L15.500 20l-2.600 1.200-2.900-6.200L6 18.500z"/>', 'Anklicken wählt aus, Ziehen verschiebt, Doppelklick beschriftet. Nochmal anklicken wählt das innere Rechteck.'],
+  r: ['Rechteck', '<rect x="3" y="6" width="18" height="12"/>', 'Ziehe ein Rechteck auf. In einem anderen Rechteck gezeichnet, gehört es dazu.'],
+  k: ['Kreis', '<circle cx="12" cy="12" r="8.500"/>', 'Klicke für einen Kreis oder ziehe ihn auf.'],
+  t: ['Text', '<path d="M5 7V5h14v2M12 5v14M9 19h6"/>', 'Klicke an die Stelle, an der der Text stehen soll.'],
+  linie: ['Linie', '<path d="M4 20 20 4"/>', 'Ziehe von Form zu Form oder frei. Das Werkzeug bleibt aktiv, bis du „Auswählen“ anklickst oder Esc drückst.'],
+  pfeil: ['Pfeil', '<path d="M4 20 19 5M10 5h9v9"/>', 'Ziehe von Form zu Form oder frei. Das Werkzeug bleibt aktiv, bis du „Auswählen“ anklickst oder Esc drückst.'] };
+const FARBEN = [[SCHWARZ, 'Schwarz'], ['#c62828', 'Rot'], ['#1f6fb2', 'Blau'], ['#2e7d32', 'Grün']], FUELL = [['#ffffff', 'Weiß'], ['#dbe9f6', 'Hellblau'], ['#e2f0e0', 'Hellgrün'], ['#fff1c2', 'Hellgelb'], ['#fbe0dc', 'Hellrot'], ['#e4e6ea', 'Grau']];
+/* sessionStorage: übersteht Neuladen, verschwindet beim Schließen. So sieht die nächste Person am PC nichts. */
+let D = leer(); try { const t = sessionStorage.getItem('dastrudraw'); if (t) D = pruefe(JSON.parse(t)); } catch {}
+let wahl = [], werkzeug = 'wahl', V = { x: 0, y: 0, z: 1 }, tat = null, schreibt = null, hilfslinien = [], ablage = null, letzteKopie = null, offen = false;
+let stand = JSON.stringify(D); const zurueck = [], vor = [];
+
+/* ---------- Anzeige ---------- */
+const welt = e => { const r = $('blatt').getBoundingClientRect(); return { x: (e.clientX - r.left) / V.z + V.x, y: (e.clientY - r.top) / V.z + V.y }; };
+const linie = id => D.linien.find(l => l.id === id), teil = id => form(D, id) ?? linie(id);
+const griffe = () => { // Anfasser der Auswahl
+  if (wahl.length !== 1 || werkzeug !== 'wahl') return []; const f = form(D, wahl[0]), l = linie(wahl[0]);
+  if (f) return f.art === 't' ? [] : [0, 1, 2, 3].map(i => ({ art: 'ecke', i, x: f.x + (i % 2) * f.b, y: f.y + (i >> 1) * f.h }));
+  if (!l) return []; const p = punkte(D, l), g = p.slice(1).map((q, i) => ({ art: 'neu', i, x: (p[i].x + q.x) / 2, y: (p[i].y + q.y) / 2 }));
+  return [...g, ...l.knicke.map((k, i) => ({ art: 'knick', i, ...k })), { art: 'ende', i: 'von', ...p[0] }, { art: 'ende', i: 'nach', ...p.at(-1) }];
+};
+function zeichne() {
+  wahl = wahl.filter(teil); $('welt').setAttribute('transform', `scale(${V.z}) translate(${-V.x} ${-V.y})`); $('punkte').setAttribute('patternTransform', `scale(${V.z}) translate(${-V.x - 10} ${-V.y - 10})`);
+  const zeig = schreibt ? { ...D, formen: D.formen.map(f => f.id === schreibt.id ? { ...f, text: '' } : f), linien: D.linien.map(l => l.id === schreibt.id ? { ...l, text: '' } : l) } : D;
+  $('bild').innerHTML = inhalt(zeig, mass);
+  const d = 1 / V.z, auf = [], rahmen = (f, farbe = '#2f80b9', mehr = '') => f.art === 'k' ? `<circle cx="${f.x + f.b / 2}" cy="${f.y + f.h / 2}" r="${f.b / 2 + 3 * d}" fill="none" stroke="${farbe}" stroke-width="${2 * d}"${mehr}/>` : `<rect x="${f.x - 3 * d}" y="${f.y - 3 * d}" width="${f.b + 6 * d}" height="${f.h + 6 * d}" fill="none" stroke="${farbe}" stroke-width="${2 * d}"${mehr}/>`;
+  for (const id of wahl) { const f = form(D, id), l = linie(id); if (f) auf.push(rahmen(f)); else auf.push(`<path d="M${punkte(D, l).map(q => q.x + ' ' + q.y).join('L')}" fill="none" stroke="#2f80b9" stroke-opacity=".35" stroke-width="${8 * d}" stroke-linejoin="round"/>`); }
+  if (tat?.ziel) auf.push(rahmen(tat.ziel, '#e2772b', ` stroke-dasharray="${5 * d} ${3 * d}"`));
+  if (!tat || tat.art === 'griff') for (const g of griffe()) auf.push(g.art === 'neu' ? `<circle cx="${g.x}" cy="${g.y}" r="${4.5 * d}" fill="#fff" stroke="#2f80b9" stroke-width="${1.5 * d}" stroke-opacity=".7"/>` : `<rect x="${g.x - 5 * d}" y="${g.y - 5 * d}" width="${10 * d}" height="${10 * d}" rx="${2 * d}" fill="#2f80b9" stroke="#fff" stroke-width="${1.5 * d}"/>`);
+  for (const h of hilfslinien) auf.push(h.x !== undefined ? `<path d="M${h.x} ${V.y}v${5000 * d}" stroke="#e2772b" stroke-width="${d}"/>` : `<path d="M${V.x} ${h.y}h${5000 * d}" stroke="#e2772b" stroke-width="${d}"/>`);
+  if (tat?.art === 'rahmen') { const r = tat.r; auf.push(`<rect x="${r.x}" y="${r.y}" width="${r.b}" height="${r.h}" fill="#2f80b9" fill-opacity=".1" stroke="#2f80b9" stroke-width="${d}"/>`); }
+  $('auf').innerHTML = auf.join('');
+  const nichts = !D.formen.length && !D.linien.length; $('leer').hidden = !nichts || !!tat || !!schreibt; for (const k of ['alssvg', 'alspng', 'kopieren', 'neu']) $(k).disabled = nichts; $('zurueck').disabled = !zurueck.length; $('vor').disabled = !vor.length;
+  $('blatt').classList.toggle('zeichnen', werkzeug !== 'wahl');
+}
+function setzeWerkzeug(w) { werkzeug = w; if (w !== 'wahl') wahl = []; for (const b of $('werkzeuge').children) b.setAttribute('aria-pressed', b.dataset.w === w); $('hilfe').textContent = WERKZEUGE[w][2]; zeigeEigen(); zeichne(); }
+function merke() { // nach jeder abgeschlossenen Änderung
+  const neu = JSON.stringify(D); if (neu !== stand) { zurueck.push(stand); if (zurueck.length > 200) zurueck.shift(); vor.length = 0; stand = neu; offen = true; sichere(); } zeigeEigen(); zeichne();
+}
+const sichere = () => { try { sessionStorage.setItem('dastrudraw', stand); } catch {} };
+function springe(von, nach) { if (!von.length) return; beendeText(); nach.push(stand); stand = von.pop(); D = JSON.parse(stand); offen = true; sichere(); zeigeEigen(); zeichne(); }
+
+/* ---------- Eigenschaften der Auswahl ---------- */
+function zeigeEigen() {
+  const e = $('eigen'), t = wahl.map(teil).filter(Boolean); e.hidden = !t.length || !!schreibt || werkzeug !== 'wahl'; if (e.hidden) return; e.replaceChildren();
+  const F = t.filter(o => o.art), L = t.filter(o => !o.art), gruppe = (name, ...k) => { const g = document.createElement('div'); g.className = 'gruppe'; g.setAttribute('role', 'group'); g.setAttribute('aria-label', name); if (name) { const s = document.createElement('span'); s.textContent = name; g.append(s); } g.append(...k); e.append(g); };
+  const knopf = (inhalt, titel, tun, an) => { const b = document.createElement('button'); b.innerHTML = inhalt; b.title = titel; b.setAttribute('aria-label', titel); if (an !== undefined) b.setAttribute('aria-pressed', an); b.onclick = tun; return b; };
+  const setze = (l, k, w) => () => { l.forEach(o => { o[k] = w; if (k === 'gr' && o.art) passeAn(D, o, mass); }); merke(); }, farbe = (l, k, [w, n]) => { const b = knopf(`<i style="background:${w}"></i>`, n, setze(l, k, w), l.every(o => o[k] === w)); b.classList.add('farbe'); return b; };
+  if (F.some(f => f.art !== 't')) gruppe('Füllung', ...FUELL.map(f => farbe(F.filter(o => o.art !== 't'), 'fuell', f)));
+  gruppe(t.every(o => o.art === 't') ? 'Farbe' : 'Linie', ...FARBEN.map(f => farbe(t, 'linie', f)), ...(t.some(o => o.art !== 't') ? [knopf('<svg viewBox="0 0 24 24"><path d="M2 12h20" stroke-dasharray="5 4"/></svg>', 'Gestrichelt', setze(t, 'strich', !t.every(o => o.strich)), t.every(o => o.strich))] : []));
+  if (L.length && !F.length) gruppe('Enden', ...[['', 'Ohne Spitze', 'M3 12h18'], ['e', 'Spitze am Ende', 'M3 12h18M15 6l6 6-6 6'], ['be', 'Spitzen an beiden Enden', 'M3 12h18M16 7l5 5-5 5M8 7l-5 5 5 5']].map(([w, n, d]) => knopf(`<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`, n, setze(L, 'spitze', w), L.every(o => o.spitze === w))), knopf('<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="3" fill="currentColor"/><path d="M5 12h17"/></svg>', 'Punkt am Anfang', setze(L, 'punkt', !L.every(o => o.punkt)), L.every(o => o.punkt)));
+  if (t.some(o => o.text)) gruppe('Schrift', ...[[12, 'Klein'], [16, 'Mittel'], [22, 'Groß']].map(([w, n]) => knopf(`<b style="font-size:${w - 1}px">A</b>`, n, setze(t, 'gr', w), t.every(o => o.gr === w))));
+  gruppe('', ...(t.length === 1 ? [knopf('Beschriften', 'Beschriften (Doppelklick oder einfach lostippen)', () => schreibe(t[0]))] : []), ...(F.length ? [knopf('Duplizieren', 'Duplizieren (Strg+D)', dupliziere)] : []), knopf('Löschen', 'Löschen (Entf)', entferne));
+}
+function dupliziere() { // nochmal duplizieren wiederholt den Abstand der letzten Kopie
+  const ids = wahl.filter(i => form(D, i)); if (!ids.length) return; const o = grenzen({ formen: ids.map(i => form(D, i)), linien: [] }, mass); let d = { x: 20, y: 20 };
+  if (letzteKopie && letzteKopie.ids.join() === ids.join()) { d = { x: o.x - letzteKopie.x, y: o.y - letzteKopie.y }; if (!d.x && !d.y) d = { x: 20, y: 20 }; }
+  wahl = kopiere(D, wahl, D, d.x, d.y, neueId); wahl.forEach(i => form(D, i) && ordneEin(D, i)); letzteKopie = { ids: wahl.filter(i => form(D, i)), x: o.x, y: o.y }; merke();
+}
+function entferne() { loesche(D, wahl); wahl = []; merke(); }
+
+/* ---------- Beschriften ---------- */
+function schreibe(o, anfang) {
+  beendeText(); schreibt = { id: o.id, neu: o.art === 't' && !o.text }; const e = $('eingabe'); e.hidden = false; e.value = anfang ?? o.text; platziere(); zeigeEigen(); zeichne(); e.focus(); if (anfang === undefined) e.select();
+}
+function platziere() {
+  const o = teil(schreibt.id), e = $('eingabe'), s = o.art ? textFeld(D, o) : null, m = s ? mitte(s) : wegMitte(punkte(D, o)), z = V.z, b = Math.max(s ? s.b : 60, 60, ...e.value.split('\n').map(t => Math.min(mass(t, o.gr) + 24, o.art === 't' || !o.art ? 900 : 220))) * z;
+  e.style.fontSize = o.gr * z + 'px'; e.style.width = b + 'px'; e.style.height = '0'; const h = Math.max(e.scrollHeight + 4, o.gr * 1.2 * z + 12); e.style.height = h + 'px'; e.style.left = (m.x - V.x) * z - b / 2 + 'px'; e.style.top = (m.y - V.y) * z - h / 2 + 'px';
+}
+function beendeText(verwerfen) {
+  if (!schreibt) return; const { id, neu } = schreibt, o = teil(id), t = $('eingabe').value.replace(/[ \t]+$/gm, '').replace(/^\s*\n|\n\s*$/g, '').trim(); schreibt = null; $('eingabe').hidden = true;
+  if (o && !verwerfen) { o.text = t; if (o.art) passeAn(D, o, mass); } if (o?.art === 't' && !o.text) { loesche(D, [id]); wahl = []; } else if (o?.art === 't' && neu) ordneEin(D, id); merke();
+}
+$('eingabe').oninput = platziere; $('eingabe').onblur = () => beendeText();
+$('eingabe').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); beendeText(); } if (e.key === 'Escape') beendeText(true); };
+
+/* ---------- Maus, Stift und Finger ---------- */
+const neueForm = (art, q) => ({ id: neueId(), art, x: q.x, y: q.y, b: 1, h: 1, text: '', gr: 16, linie: SCHWARZ, fuell: '#ffffff', strich: false, in: null });
+const runde = w => Math.round(w / 5) * 5;
+function rasteOrt(q, ohne = new Set()) { // einzelner Punkt an Kanten und Mitten
+  const andere = D.formen.filter(f => !ohne.has(f.id) && f.art !== 't'), nah = 6 / V.z, x = raste([q.x], andere.flatMap(f => stellen(f, 'x', 'b')), nah), y = raste([q.y], andere.flatMap(f => stellen(f, 'y', 'h')), nah); hilfslinien = [...(x ? [{ x: x.z }] : []), ...(y ? [{ y: y.z }] : [])]; return { x: x ? x.z : runde(q.x), y: y ? y.z : runde(q.y) };
+}
+const finger = new Map(); let kneifen = null, tipp = null;
+$('blatt').onpointerdown = e => {
+  if (e.button > 1) return; const wasOffen = !!schreibt; beendeText(); $('blatt').setPointerCapture(e.pointerId); finger.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (finger.size === 2) { if (tat) { D = JSON.parse(stand); tat = null; hilfslinien = []; } kneifen = { ...V, ...lage() }; zeichne(); return; } if (finger.size > 2) return;
+  const q = welt(e), grob = e.pointerType === 'touch', d = 1 / V.z;
+  if (e.button === 1) { e.preventDefault(); tat = { art: 'schieben', cx: e.clientX, cy: e.clientY, vx: V.x, vy: V.y }; return; }
+  const basis = { q, cx: e.clientX, cy: e.clientY, weit: false, grob, nurText: wasOffen };
+  if (['r', 'k', 't'].includes(werkzeug)) { const o = rasteOrt(q); tat = { art: 'form', ...basis, o }; hilfslinien = []; return; }
+  if (werkzeug !== 'wahl') { const f = formAn(D, q), l = { id: neueId(), von: f ? { f: f.id } : rasteOrt(q), nach: { ...q }, knicke: [], spitze: werkzeug === 'pfeil' ? 'e' : '', punkt: false, strich: false, linie: SCHWARZ, text: '', gr: 16 }; hilfslinien = []; tat = { art: 'linie', ...basis, l }; return; }
+  const g = griffe().map(g => ({ g, a: Math.hypot(g.x - q.x, g.y - q.y) - (g.art === 'neu' ? 0 : 3 * d) })).filter(o => o.a < (grob ? 20 : 9) * d).sort((a, b) => a.a - b.a)[0]?.g;
+  if (g) { const f = form(D, wahl[0]); tat = { art: 'griff', ...basis, g, fest: f && { x: f.x + (g.i % 2 ? 0 : f.b), y: f.y + (g.i >> 1 ? 0 : f.h) } }; return; }
+  const l = linieAn(D, q, (grob ? 12 : 6) * d), f = l ? null : formAn(D, q), k = f ? kette(D, f.id) : [], schon = l ? (wahl.includes(l.id) ? l.id : null) : k.findLast(i => wahl.includes(i)), treffer = schon ?? l?.id ?? k[0];
+  if (!treffer) { if (!e.shiftKey) wahl = []; tat = { art: 'rahmen', ...basis, alt: [...wahl], r: { x: q.x, y: q.y, b: 0, h: 0 } }; zeigeEigen(); zeichne(); return; }
+  const tiefer = !e.shiftKey && schon && wahl.length === 1 ? k[k.indexOf(schon) + 1] : null; if (!schon) wahl = e.shiftKey ? [...wahl, treffer] : [treffer];
+  tat = { art: 'zug', ...basis, tiefer, ab: schon && e.shiftKey ? schon : null, einzeln: schon && !e.shiftKey && wahl.length > 1 ? treffer : null, dx: 0, dy: 0, start: klon(D) }; zeigeEigen(); zeichne();
+};
+$('blatt').onpointermove = e => {
+  if (!finger.has(e.pointerId)) return; finger.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (kneifen) { if (finger.size === 2) { const n = lage(), z = Math.max(.2, Math.min(4, kneifen.z * n.w / kneifen.w)), r = $('blatt').getBoundingClientRect(); V = { z, x: kneifen.x + (kneifen.mx - r.left) / kneifen.z - (n.mx - r.left) / z, y: kneifen.y + (kneifen.my - r.top) / kneifen.z - (n.my - r.top) / z }; zeichne(); } return; }
+  if (!tat) return; if (tat.art === 'schieben') { V.x = tat.vx - (e.clientX - tat.cx) / V.z; V.y = tat.vy - (e.clientY - tat.cy) / V.z; zeichne(); return; }
+  if (!tat.weit && Math.hypot(e.clientX - tat.cx, e.clientY - tat.cy) < (tat.grob ? 8 : 4)) return; tat.weit = true; const q = welt(e); hilfslinien = [];
+  if (tat.art === 'form') {
+    if (werkzeug === 't') return; if (!tat.f) { tat.f = neueForm(werkzeug, tat.o); D.formen.push(tat.f); } const f = tat.f, o = tat.o, p = rasteOrt(q, new Set([f.id])); let b = p.x - o.x, h = p.y - o.y;
+    if (f.art === 'k') { const s = Math.max(Math.abs(b), Math.abs(h)); b = b < 0 ? -s : s; h = h < 0 ? -s : s; hilfslinien = []; } Object.assign(f, { x: Math.min(o.x, o.x + b), y: Math.min(o.y, o.y + h), b: Math.max(1, Math.abs(b)), h: Math.max(1, Math.abs(h)) });
+  } else if (tat.art === 'linie') {
+    if (!D.linien.includes(tat.l)) D.linien.push(tat.l); tat.ziel = formAn(D, q); tat.l.nach = tat.ziel && tat.ziel.id !== tat.l.von.f ? { f: tat.ziel.id } : gerade(tat.l, rasteOrt(q));
+  } else if (tat.art === 'rahmen') {
+    const r = tat.r = { x: Math.min(tat.q.x, q.x), y: Math.min(tat.q.y, q.y), b: Math.abs(q.x - tat.q.x), h: Math.abs(q.y - tat.q.y) }, drin = p => p.x >= r.x && p.x <= r.x + r.b && p.y >= r.y && p.y <= r.y + r.h;
+    wahl = [...new Set([...tat.alt, ...D.formen.filter(f => f.in === null && drin(f) && drin({ x: f.x + f.b, y: f.y + f.h })).map(f => f.id), ...D.linien.filter(l => punkte(D, l).every(drin)).map(l => l.id)])];
+  } else if (tat.art === 'zug') {
+    D = klon(tat.start); let dx = q.x - tat.q.x, dy = q.y - tat.q.y; const F = wahl.map(i => form(D, i)).filter(Boolean);
+    if (F.length) {
+      const dabei = new Set(F.flatMap(f => familie(D, f.id))), x = Math.min(...F.map(f => f.x)), y = Math.min(...F.map(f => f.y)), u = { x, y, b: Math.max(...F.map(f => f.x + f.b)) - x, h: Math.max(...F.map(f => f.y + f.h)) - y }, andere = D.formen.filter(f => !dabei.has(f.id)), nah = 6 / V.z;
+      const rx = raste(stellen(u, 'x', 'b').map(w => w + dx), andere.flatMap(f => stellen(f, 'x', 'b')), nah), ry = raste(stellen(u, 'y', 'h').map(w => w + dy), andere.flatMap(f => stellen(f, 'y', 'h')), nah);
+      dx = rx ? dx + rx.d : runde(x + dx) - x; dy = ry ? dy + ry.d : runde(y + dy) - y; hilfslinien = [...(rx ? [{ x: rx.z }] : []), ...(ry ? [{ y: ry.z }] : [])];
+    } else { dx = runde(dx); dy = runde(dy); }
+    verschiebe(D, wahl, dx, dy); tat.dx = dx; tat.dy = dy;
+  } else if (tat.art === 'griff') {
+    const g = tat.g, f = form(D, wahl[0]), l = linie(wahl[0]);
+    if (g.art === 'ecke') { const o = tat.fest, p = rasteOrt(q, new Set([f.id])); let b = p.x - o.x, h = p.y - o.y; if (f.art === 'k') { const s = Math.max(Math.abs(b), Math.abs(h)); b = b < 0 ? -s : s; h = h < 0 ? -s : s; hilfslinien = []; } Object.assign(f, { x: Math.min(o.x, o.x + b), y: Math.min(o.y, o.y + h), b: Math.max(10, Math.abs(b)), h: Math.max(10, Math.abs(h)) }); }
+    if (g.art === 'neu') { l.knicke.splice(g.i, 0, { ...q }); tat.g = { art: 'knick', i: g.i }; }
+    if (tat.g.art === 'knick') { // an Nachbarpunkten und Formen ausrichten, damit rechte Winkel leicht gelingen
+      const i = tat.g.i, ort = p => p.f !== undefined ? mitte(form(D, p.f)) : p, nb = [ort(l.knicke[i - 1] ?? l.von), ort(l.knicke[i + 1] ?? l.nach)], nah = 9 / V.z, x = raste([q.x], nb.map(p => p.x), nah), y = raste([q.y], nb.map(p => p.y), nah); l.knicke[i] = { x: x ? x.z : runde(q.x), y: y ? y.z : runde(q.y) }; hilfslinien = [...(x ? [{ x: x.z }] : []), ...(y ? [{ y: y.z }] : [])];
+    }
+    if (g.art === 'ende') { tat.ziel = formAn(D, q); const andere = l[g.i === 'von' ? 'nach' : 'von']; l[g.i] = tat.ziel && tat.ziel.id !== andere.f ? { f: tat.ziel.id } : rasteOrt(q); }
+  }
+  zeichne();
+};
+function gerade(l, p) { // freie Linien waagrecht oder senkrecht einrasten
+  const a = l.von.f !== undefined ? mitte(form(D, l.von.f)) : l.von, nah = 8 / V.z; return { x: Math.abs(p.x - a.x) < nah ? a.x : p.x, y: Math.abs(p.y - a.y) < nah ? a.y : p.y };
+}
+const lage = () => { const [a, b] = [...finger.values()]; return { mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, w: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)) }; };
+function hebe(e) {
+  if (!finger.delete(e.pointerId)) return; if (kneifen) { if (!finger.size) kneifen = null; return; } const t = tat; tat = null; hilfslinien = []; if (!t) return;
+  if (e.type === 'pointercancel') { D = JSON.parse(stand); zeichne(); return; } const q = t.q;
+  if (t.art === 'form') {
+    let f = t.f; const art = werkzeug; if (!f || f.b < 8 && f.h < 8) { if (f) D.formen = D.formen.filter(g => g !== f); f = neueForm(art, q); const [b, h] = art === 'r' ? [120, 50] : art === 'k' ? [50, 50] : [40, 25]; Object.assign(f, { x: runde(q.x - b / 2), y: runde(q.y - h / 2), b, h }); D.formen.push(f); }
+    if (art !== 't') ordneEin(D, f.id, true); setzeWerkzeug('wahl'); wahl = [f.id]; if (art === 't') schreibe(f); else merke(); return;
+  }
+  if (t.art === 'linie') {
+    const l = t.l; if (t.weit && t.ziel && t.ziel.id === l.von.f) { const f = t.ziel, m = mitte(f); if (Math.hypot(q.x - welt(e).x, q.y - welt(e).y) > 25) { l.nach = { f: f.id }; l.knicke = [{ x: m.x - f.b / 3, y: f.y - 35 }, { x: m.x + f.b / 3, y: f.y - 35 }]; } else D.linien = D.linien.filter(o => o !== l); }
+    if (!t.weit) D.linien = D.linien.filter(o => o !== l); merke(); return;
+  }
+  if (t.art === 'zug' && t.weit) { for (const i of wahl) if (form(D, i)) ordneEin(D, i); merke(); return; }
+  if (t.art === 'griff' && t.weit) { const f = form(D, wahl[0]), l = linie(wahl[0]); if (f) { if (f.text) passeAn(D, f, mass); ordneEin(D, f.id, true); } else if (t.g.art === 'knick') { const ort = p => p.f !== undefined ? mitte(form(D, p.f)) : p, i = t.g.i; if (abstand(l.knicke[i], ort(l.knicke[i - 1] ?? l.von), ort(l.knicke[i + 1] ?? l.nach)) < 3) l.knicke.splice(i, 1); } merke(); return; }
+  if (t.art === 'rahmen' && t.weit || t.art === 'schieben') { zeigeEigen(); zeichne(); return; }
+  /* nur angetippt: zweimal schnell = beschriften, sonst eine Ebene tiefer auswählen */
+  const jetzt = performance.now(), doppelt = tipp && jetzt - tipp.zeit < 400 && Math.hypot(e.clientX - tipp.x, e.clientY - tipp.y) < 12; tipp = doppelt ? null : { zeit: jetzt, x: e.clientX, y: e.clientY };
+  if (doppelt && !e.shiftKey) { const o = linieAn(D, q, (t.grob ? 12 : 6) / V.z) ?? formAn(D, q); if (o) { wahl = [o.id]; schreibe(o); return; } }
+  if (t.ab) wahl = wahl.filter(i => i !== t.ab); else if (t.einzeln) wahl = [t.einzeln]; else if (t.tiefer) wahl = [t.tiefer]; zeigeEigen(); zeichne();
+}
+$('blatt').onpointerup = hebe; $('blatt').onpointercancel = hebe;
+function zoome(f, cx, cy) { beendeText(); const r = $('blatt').getBoundingClientRect(), x = (cx ?? r.left + r.width / 2) - r.left, y = (cy ?? r.top + r.height / 2) - r.top, z = Math.max(.2, Math.min(4, V.z * f)); V = { z, x: V.x + x / V.z - x / z, y: V.y + y / V.z - y / z }; zeichne(); }
+$('flaeche').addEventListener('wheel', e => { e.preventDefault(); if (e.ctrlKey || e.metaKey) zoome(Math.exp(-e.deltaY * .002), e.clientX, e.clientY); else { beendeText(); V.x += (e.shiftKey ? e.deltaY : e.deltaX) / V.z; V.y += (e.shiftKey ? 0 : e.deltaY) / V.z; zeichne(); } }, { passive: false });
+$('groesser').onclick = () => zoome(1.25); $('kleiner').onclick = () => zoome(.8);
+$('alles').onclick = () => { beendeText(); if (!D.formen.length && !D.linien.length) V = { x: 0, y: 0, z: 1 }; else { const g = grenzen(D, mass), r = $('blatt').getBoundingClientRect(), z = Math.max(.2, Math.min(1.5, (r.width - 90) / g.b, (r.height - 90) / g.h)); V = { z, x: g.x - (r.width / z - g.b) / 2, y: g.y - (r.height / z - g.h) / 2 }; } zeichne(); };
+
+/* ---------- Tastatur ---------- */
+addEventListener('keydown', e => {
+  if (schreibt || document.querySelector('dialog[open]')) return; const s = e.ctrlKey || e.metaKey, k = e.key.toLowerCase(), aufKnopf = e.target.closest?.('button,a');
+  const tu = f => { e.preventDefault(); f(); };
+  if (s) { if (k === 'z') tu(() => e.shiftKey ? springe(vor, zurueck) : springe(zurueck, vor)); else if (k === 'y') tu(() => springe(vor, zurueck)); else if (k === 'd') tu(dupliziere); else if (k === 's') tu(() => $('alssvg').click()); else if (k === 'a') tu(() => { setzeWerkzeug('wahl'); wahl = [...D.formen.filter(f => f.in === null), ...D.linien].map(o => o.id); zeigeEigen(); zeichne(); }); else if ((k === 'c' || k === 'x') && wahl.length) tu(() => { ablage = { D: klon(D), wahl: [...wahl], n: 0 }; if (k === 'x') entferne(); }); else if (k === 'v' && ablage) tu(() => { ablage.n++; setzeWerkzeug('wahl'); wahl = kopiere(ablage.D, ablage.wahl, D, 20 * ablage.n, 20 * ablage.n, neueId); wahl.forEach(i => form(D, i) && ordneEin(D, i)); merke(); }); return; }
+  if (k === 'escape') { if (tat) { D = JSON.parse(stand); tat = null; hilfslinien = []; } wahl = []; setzeWerkzeug('wahl'); return; }
+  if (!wahl.length || e.altKey) return;
+  if (k === 'delete' || k === 'backspace') tu(entferne);
+  else if (k.startsWith('arrow') ) tu(() => { const n = e.shiftKey ? 20 : 5; verschiebe(D, wahl, k === 'arrowleft' ? -n : k === 'arrowright' ? n : 0, k === 'arrowup' ? -n : k === 'arrowdown' ? n : 0); wahl.forEach(i => form(D, i) && ordneEin(D, i)); merke(); });
+  else if (wahl.length === 1 && !aufKnopf && (k === 'enter' || k === 'f2')) tu(() => schreibe(teil(wahl[0])));
+  else if (wahl.length === 1 && e.key.length === 1 && !(aufKnopf && e.key === ' ')) tu(() => schreibe(teil(wahl[0]), e.key));
+});
+
+/* ---------- Dateien und Zwischenablage ---------- */
+async function alsPng() {
+  const g = grenzen(D, mass), f = Math.min(3, 6000 / Math.max(g.b, g.h)), b = new Image(); b.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(alsSvg(D, mass).replace(/<metadata[\s\S]*?<\/metadata>/, '')); await b.decode();
+  const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = Math.ceil(g.b * f); c.height = Math.ceil(g.h * f); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(b, 0, 0, c.width, c.height); return new Promise((ja, nein) => c.toBlob(p => p ? ja(p) : nein(new Error('Bild')), 'image/png'));
+}
+async function gib(blob, endung) { // auf Tablets über das Teilen-Menü, sonst als Download
+  const n = new Date(), z = w => String(w).padStart(2, '0'), name = `Zeichnung_${n.getFullYear()}-${z(n.getMonth() + 1)}-${z(n.getDate())}_${z(n.getHours())}-${z(n.getMinutes())}.${endung}`, f = new File([blob], name, { type: blob.type }); offen = false;
+  if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+function melde(t) { $('hilfe').textContent = t; clearTimeout(melde.uhr); melde.uhr = setTimeout(() => $('hilfe').textContent = WERKZEUGE[werkzeug][2], 6000); }
+$('alssvg').onclick = () => { beendeText(); gib(new Blob([alsSvg(D, mass)], { type: 'image/svg+xml' }), 'svg'); }; $('alspng').onclick = async () => { beendeText(); gib(await alsPng(), 'png'); };
+$('kopieren').onclick = async () => {
+  beendeText(); const b = $('kopieren'), sag = t => { b.textContent = t; clearTimeout(b.uhr); b.uhr = setTimeout(() => b.textContent = 'Bild kopieren', 2500); };
+  try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': alsPng() })]); offen = false; sag('Kopiert'); melde('Das Bild ist kopiert. Füge es zum Beispiel in Word mit Strg+V ein.'); } catch { sag('Geht nicht'); melde('Kopieren ist in diesem Browser nicht möglich. Speichere das Bild mit „PNG“ und füge die Datei ein.'); }
+};
+$('oeffnen').onclick = () => { beendeText(); $('datei').click(); };
+$('datei').onchange = async () => { const f = $('datei').files[0]; $('datei').value = ''; if (!f) return; try { D = ausSvg(await f.text()); wahl = []; setzeWerkzeug('wahl'); merke(); $('alles').click(); } catch (e) { melde(e.message); } };
+$('neu').onclick = () => { beendeText(); D = leer(); wahl = []; V = { x: 0, y: 0, z: 1 }; merke(); melde('Neue Zeichnung. Mit „Rückgängig“ holst du die alte zurück.'); };
+$('zurueck').onclick = () => springe(zurueck, vor); $('vor').onclick = () => springe(vor, zurueck);
+addEventListener('beforeunload', e => { beendeText(); if (offen && (D.formen.length || D.linien.length)) e.preventDefault(); });
+
+/* ---------- Start ---------- */
+for (const [w, [name, bild, hilfe]] of Object.entries(WERKZEUGE)) { const b = document.createElement('button'); b.dataset.w = w; b.title = name; b.setAttribute('aria-label', name); b.innerHTML = `<svg viewBox="0 0 24 24">${bild}</svg><span>${name}</span>`; b.onclick = () => { beendeText(); setzeWerkzeug(w); }; $('werkzeuge').append(b); }
+const wurzel = document.documentElement, thema = () => $('thema').setAttribute('aria-checked', wurzel.classList.contains('dunkel')); $('thema').onclick = () => { const d = wurzel.classList.toggle('dunkel'); thema(); try { localStorage.setItem('dastrudraw-thema', d ? 'dunkel' : 'hell'); } catch {} }; thema();
+setzeWerkzeug('wahl'); if (D.formen.length || D.linien.length) $('alles').click();
+</script>
+</body>
+</html>

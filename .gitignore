@@ -1,0 +1,11 @@
+# Nur das Programm gehört ins Repository. Prüfungen, Unterrichtsmaterial und Zeichnungen bleiben draußen.
+*
+!/.gitignore
+!/README.md
+!/LICENSE
+!/dastrudraw.html
+!/index.html
+!/icon.svg
+!/icon.png
+!/tests/
+!/tests/*.mjs

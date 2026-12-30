@@ -1,0 +1,18 @@
+# DaStruDraw
+
+Einfaches Zeichenprogramm für den Informatikunterricht: Rechtecke, Kreise, Text, Linien und Pfeile. Damit lassen sich zum Beispiel verkettete Listen, Bäume und Graphen zeichnen und als Bild in Word einfügen.
+
+Das Programm ist bewusst neutral. Es gibt keine fertigen Datenstrukturen vor und verwendet in der Oberfläche keine Fachbegriffe, damit es sich auch für Klausuren eignet.
+
+- Linien und Pfeile haften an den Formen und wandern beim Verschieben mit. Zieht man an einer Linie, bekommt sie Knicke.
+- Ein Rechteck in einem Rechteck gehört automatisch dazu.
+- Bild kopieren, als PNG oder als SVG speichern. Die SVG-Datei lässt sich wieder öffnen und weiterbearbeiten.
+- Die Zeichnung übersteht ein Neuladen, wird aber beim Schließen des Tabs verworfen.
+
+Alles steckt in einer Datei, `dastrudraw.html`. Sie läuft ohne Internet und ohne Installation direkt im Browser. `icon.svg` und `icon.png` werden nur für die Webadresse gebraucht.
+
+**Tests:** `node --test tests/*.mjs`
+
+## Lizenz
+
+© 2026 Patrick Hetzel. Freie Software unter der GNU General Public License, Version 3 oder neuer (siehe `LICENSE`). Jeder darf das Programm nutzen, weitergeben und verändern. Wer es weitergibt, auch verändert, muss den Quellcode unter derselben Lizenz mitgeben und den Urheber nennen.
