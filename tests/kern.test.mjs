@@ -30,7 +30,7 @@ test('Text passt immer hinein', () => {
   K.passeAn(D, D.formen[1], mass); const a = D.formen[1], p = D.formen[0]; assert.ok(K.zeilen(a.text, a.b - 12, 16, mass).every(z => mass(z, 16) <= a.b - 12)); assert.ok(p.x + p.b >= a.x + a.b && p.h >= a.h); K.passeAn(D, D.formen[2], mass); assert.ok(D.formen[2].b > mass('Baden-Württemberg', 16)); assert.equal(D.formen[2].b, D.formen[2].h);
 });
 test('SVG speichern und wieder öffnen', () => {
-  const D = { formen: [F('a', 'r', 0, 0, 100, 40, { text: 'x < y & "z" &lt;' }), F('b', 'r', 0, 0, 50, 40, { in: 'a' })], linien: [L('l', { f: 'b' }, { x: 200, y: 5.5 }, { text: '7', knicke: [{ x: 90, y: 90 }], punkt: true })] };
+  const D = { formen: [F('a', 'r', 0, 0, 100, 40, { text: 'x < y & "z" &lt;', fuell: 'none' }), F('b', 'r', 0, 0, 50, 40, { in: 'a' })], linien: [L('l', { f: 'b' }, { x: 200, y: 5.5 }, { text: '7', knicke: [{ x: 90, y: 90 }], punkt: true })] };
   assert.deepEqual(K.ausSvg(K.alsSvg(D, mass)), D); assert.ok(!/NaN|undefined/.test(K.alsSvg(D, mass))); assert.throws(() => K.ausSvg('<svg/>'), /nicht mit DaStruDraw/);
   const boese = K.ausSvg(`<metadata id="dastrudraw">${JSON.stringify({ formen: [F('a', 'r', 0, 0, 9, 9, { linie: '"/><script>', in: 'a' })], linien: [L('l', { f: 'weg' }, { f: 'a' })] })}</metadata>`); assert.equal(boese.formen[0].linie, '#1d2433'); assert.equal(boese.formen[0].in, null); assert.equal(boese.linien.length, 0);
 });
@@ -52,7 +52,7 @@ test('Linien zielen auf das äußere Rechteck, Kreise in Rahmen bleiben Ziel', (
   assert.equal(K.zielForm(D, f('a'), 'k').id, 'p'); assert.equal(K.zielForm(D, f('a'), undefined).id, 'p'); assert.equal(K.zielForm(D, f('k'), 'b').id, 'k'); assert.equal(K.zielForm(D, f('a'), 'b').id, 'a'); assert.equal(K.zielForm(D, null), null);
 });
 test('Ausrichten und Verteilen', () => {
-  const D = { formen: [F('a', 'r', 0, 0, 100, 40), F('b', 'r', 110, 17, 50, 60), F('i', 'r', 110, 17, 20, 60, { in: 'b' }), F('c', 'r', 400, 5, 100, 40)], linien: [] }, [a, b, i, c] = D.formen, ids = ['c', 'a', 'b', 'i'];
+  const D = { formen: [F('a', 'r', 0, 0, 100, 40), F('b', 'r', 110, 17, 50, 60), F('i', 'r', 110, 17, 20, 60, { in: 'b' }), F('c', 'r', 400, 5, 100, 40)], linien: [] }, [a, b, i, c] = D.formen, ids = ['a', 'c', 'b', 'i'];
   K.richteAus(D, ids, 'zeile'); assert.deepEqual([a.y, b.y, i.y, c.y], [0, -10, -10, 0]); K.richteAus(D, ids, 'waagrecht'); assert.equal(b.x - 100, c.x - b.x - 50); assert.equal(i.x, b.x); assert.deepEqual([a.x, c.x], [0, 400]);
-  K.richteAus(D, ids, 'spalte'); assert.equal(new Set([a, b, c].map(f => f.x + f.b / 2)).size, 1);
+  K.richteAus(D, ['c', 'a', 'b'], 'spalte'); assert.deepEqual([a, b, c].map(f => f.x + f.b / 2), [450, 450, 450]); a.y = 7; b.y = 90; K.richteAus(D, ['b', 'a', 'c'], 'zeile'); assert.deepEqual([a, b, c].map(f => f.y + f.h / 2), [120, 120, 120]); // die zuerst gewählte bleibt
 });

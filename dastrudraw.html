@@ -163,11 +163,11 @@ function passeAn(D, f, mass) {
 /* Ziel einer Linie: Wer auf ein Rechteck in einem Rechteck zeigt, meint das äußere. Ausnahme: Die Linie beginnt selbst darin */
 function zielForm(D, f, von) { if (!f || f.art === 'k') return f; const start = von === undefined ? [] : kette(D, von); let z = f; for (let p = form(D, f.in); p && !start.includes(p.id); p = form(D, p.in)) z = p; return z; }
 
-/* ---------- Ausrichten: art 'zeile' | 'spalte' (Mitten auf eine Linie, die vorderste Form bleibt), 'waagrecht' | 'senkrecht' (gleiche Lücken, die äußeren bleiben) ---------- */
+/* ---------- Ausrichten: art 'zeile' | 'spalte' (Mitten auf eine Linie, die zuerst gewählte Form bleibt), 'waagrecht' | 'senkrecht' (gleiche Lücken, die äußeren bleiben) ---------- */
 function aussen(D, ids) { return ids.filter(i => form(D, i) && !kette(D, i).slice(0, -1).some(p => ids.includes(p))).map(i => form(D, i)); }
 function richteAus(D, ids, art) {
   const l = aussen(D, ids), quer = art === 'zeile' || art === 'waagrecht', [a, b] = quer ? ['x', 'b'] : ['y', 'h']; if (l.length < 2) return;
-  l.sort((f, g) => f[a] + f[b] / 2 - g[a] - g[b] / 2); const m = mitte(l[0]);
+  const m = mitte(l[0]); l.sort((f, g) => f[a] + f[b] / 2 - g[a] - g[b] / 2);
   if (art === 'zeile') for (const f of l) verschiebe(D, [f.id], 0, m.y - mitte(f).y); else if (art === 'spalte') for (const f of l) verschiebe(D, [f.id], m.x - mitte(f).x, 0);
   else { const n = l.at(-1), luecke = (n[a] + n[b] - l[0][a] - l.reduce((s, f) => s + f[b], 0)) / (l.length - 1); let p = l[0][a]; for (const f of l) { const d = p - f[a]; verschiebe(D, [f.id], quer ? d : 0, quer ? 0 : d); p += f[b] + luecke; } }
 }
@@ -223,7 +223,7 @@ const WERKZEUGE = {
   t: ['Text', '<path d="M5 7V5h14v2M12 5v14M9 19h6"/>', 'Klicke an die Stelle, an der der Text stehen soll.'],
   linie: ['Linie', '<path d="M4 20 20 4"/>', 'Ziehe von Form zu Form oder frei. Das Werkzeug bleibt aktiv, bis du „Auswählen“ anklickst oder Esc drückst.'],
   pfeil: ['Pfeil', '<path d="M4 20 19 5M10 5h9v9"/>', 'Ziehe von Form zu Form oder frei. Das Werkzeug bleibt aktiv, bis du „Auswählen“ anklickst oder Esc drückst.'] };
-const FARBEN = [[SCHWARZ, 'Schwarz'], ['#c62828', 'Rot'], ['#1f6fb2', 'Blau'], ['#2e7d32', 'Grün']], FUELL = [['#ffffff', 'Weiß'], ['#dbe9f6', 'Hellblau'], ['#e2f0e0', 'Hellgrün'], ['#fff1c2', 'Hellgelb'], ['#fbe0dc', 'Hellrot'], ['#e4e6ea', 'Grau']];
+const FARBEN = [[SCHWARZ, 'Schwarz'], ['#c62828', 'Rot'], ['#1f6fb2', 'Blau'], ['#2e7d32', 'Grün']], FUELL = [['none', 'Ohne Füllung'], ['#ffffff', 'Weiß'], ['#dbe9f6', 'Hellblau'], ['#e2f0e0', 'Hellgrün'], ['#fff1c2', 'Hellgelb'], ['#fbe0dc', 'Hellrot'], ['#e4e6ea', 'Grau']];
 /* sessionStorage: übersteht Neuladen, verschwindet beim Schließen. So sieht die nächste Person am PC nichts. */
 let D = leer(); try { const t = sessionStorage.getItem('dastrudraw'); if (t) D = pruefe(JSON.parse(t)); } catch {}
 let wahl = [], werkzeug = 'wahl', V = { x: 0, y: 0, z: 1 }, tat = null, schreibt = null, hilfslinien = [], ablage = null, letzteKopie = null, offen = false;
@@ -259,18 +259,21 @@ function merke() { // nach jeder abgeschlossenen Änderung
 const sichere = () => { try { sessionStorage.setItem('dastrudraw', stand); } catch {} };
 function springe(von, nach) { if (!von.length) return; beendeText(); nach.push(stand); stand = von.pop(); D = JSON.parse(stand); offen = true; sichere(); zeigeEigen(); zeichne(); }
 
+/* Mit Rahmen oder Strg+A gewählt: von links nach rechts, damit beim Ausrichten klar ist, welche Form die erste ist */
+const vonLinks = l => [...l].sort((f, g) => f.x - g.x || f.y - g.y).map(f => f.id);
+
 /* ---------- Eigenschaften der Auswahl ---------- */
 function zeigeEigen() {
   const e = $('eigen'), t = wahl.map(teil).filter(Boolean); e.hidden = !t.length || !!schreibt || werkzeug !== 'wahl'; if (e.hidden) return; e.replaceChildren();
   const F = t.filter(o => o.art), L = t.filter(o => !o.art), gruppe = (name, ...k) => { const g = document.createElement('div'); g.className = 'gruppe'; g.setAttribute('role', 'group'); g.setAttribute('aria-label', name); if (name) { const s = document.createElement('span'); s.textContent = name; g.append(s); } g.append(...k); e.append(g); };
   const knopf = (inhalt, titel, tun, an) => { const b = document.createElement('button'); b.innerHTML = inhalt; b.title = titel; b.setAttribute('aria-label', titel); if (an !== undefined) b.setAttribute('aria-pressed', an); b.onclick = tun; return b; };
-  const setze = (l, k, w) => () => { l.forEach(o => { o[k] = w; if (k === 'gr' && o.art) passeAn(D, o, mass); }); merke(); }, farbe = (l, k, [w, n]) => { const b = knopf(`<i style="background:${w}"></i>`, n, setze(l, k, w), l.every(o => o[k] === w)); b.classList.add('farbe'); return b; };
+  const setze = (l, k, w) => () => { l.forEach(o => { o[k] = w; if (k === 'gr' && o.art) passeAn(D, o, mass); }); merke(); }, farbe = (l, k, [w, n]) => { const b = knopf(`<i style="background:${w === 'none' ? 'linear-gradient(135deg,#fff 46%,#c62828 46% 54%,#fff 54%)' : w}"></i>`, n, setze(l, k, w), l.every(o => o[k] === w)); b.classList.add('farbe'); return b; };
   if (F.some(f => f.art !== 't')) gruppe('Füllung', ...FUELL.map(f => farbe(F.filter(o => o.art !== 't'), 'fuell', f)));
   gruppe(t.every(o => o.art === 't') ? 'Farbe' : 'Linie', ...FARBEN.map(f => farbe(t, 'linie', f)), ...(t.some(o => o.art !== 't') ? [knopf('<svg viewBox="0 0 24 24"><path d="M2 12h20" stroke-dasharray="5 4"/></svg>', 'Gestrichelt', setze(t, 'strich', !t.every(o => o.strich)), t.every(o => o.strich))] : []));
   if (L.length && !F.length) gruppe('Enden', ...[['', 'Ohne Spitze', 'M3 12h18'], ['e', 'Spitze am Ende', 'M3 12h18M15 6l6 6-6 6'], ['be', 'Spitzen an beiden Enden', 'M3 12h18M16 7l5 5-5 5M8 7l-5 5 5 5']].map(([w, n, d]) => knopf(`<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`, n, setze(L, 'spitze', w), L.every(o => o.spitze === w))), knopf('<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="3" fill="currentColor"/><path d="M5 12h17"/></svg>', 'Punkt am Anfang', setze(L, 'punkt', !L.every(o => o.punkt)), L.every(o => o.punkt)));
   if (t.some(o => o.text)) gruppe('Schrift', ...[[14, 'Klein'], [GR, 'Mittel'], [28, 'Groß']].map(([w, n]) => knopf(`<b style="font-size:${Math.round(w * .75) + 2}px">A</b>`, n, setze(t, 'gr', w), t.every(o => o.gr === w))));
   const n = aussen(D, wahl).length, richte = (art, titel, d) => { const b = knopf(`<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`, titel, () => { richteAus(D, wahl, art); wahl.forEach(i => form(D, i) && ordneEin(D, i)); merke(); }); if (art !== 'zeile' && art !== 'spalte') b.disabled = n < 3; return b; };
-  if (n > 1) gruppe('Ausrichten', richte('zeile', 'Auf gleiche Höhe setzen', 'M2 12h2M20 12h2M4 7h6v10H4zM14 9h6v6h-6zM10 12h4'), richte('spalte', 'Genau untereinander setzen', 'M12 2v2M12 20v2M7 4h10v6H7zM9 14h6v6H9zM12 10v4'), richte('waagrecht', 'Waagrecht gleichmäßig verteilen (ab 3 Formen)', 'M3 4v16M21 4v16M9 8h6v8H9z'), richte('senkrecht', 'Senkrecht gleichmäßig verteilen (ab 3 Formen)', 'M4 3h16M4 21h16M8 9h8v6H8z'));
+  if (n > 1) gruppe('Ausrichten', richte('zeile', 'Auf die Höhe der zuerst gewählten Form setzen', 'M2 12h2M20 12h2M4 7h6v10H4zM14 9h6v6h-6zM10 12h4'), richte('spalte', 'Genau unter oder über die zuerst gewählte Form setzen', 'M12 2v2M12 20v2M7 4h10v6H7zM9 14h6v6H9zM12 10v4'), richte('waagrecht', 'Waagrecht gleichmäßig verteilen (ab 3 Formen)', 'M3 4v16M21 4v16M9 8h6v8H9z'), richte('senkrecht', 'Senkrecht gleichmäßig verteilen (ab 3 Formen)', 'M4 3h16M4 21h16M8 9h8v6H8z'));
   gruppe('', ...(t.length === 1 ? [knopf('Beschriften', 'Beschriften (Doppelklick oder einfach lostippen)', () => schreibe(t[0]))] : []), ...(F.length ? [knopf('Duplizieren', 'Duplizieren (Strg+D)', dupliziere)] : []), knopf('Löschen', 'Löschen (Entf)', entferne));
 }
 function dupliziere() { // nochmal duplizieren wiederholt den Abstand der letzten Kopie
@@ -329,7 +332,7 @@ $('blatt').onpointermove = e => {
     if (!D.linien.includes(tat.l)) D.linien.push(tat.l); tat.ziel = zielForm(D, formAn(D, q), tat.l.von.f); tat.l.nach = tat.ziel && tat.ziel.id !== tat.l.von.f ? { f: tat.ziel.id } : gerade(tat.l, rasteOrt(q));
   } else if (tat.art === 'rahmen') {
     const r = tat.r = { x: Math.min(tat.q.x, q.x), y: Math.min(tat.q.y, q.y), b: Math.abs(q.x - tat.q.x), h: Math.abs(q.y - tat.q.y) }, drin = p => p.x >= r.x && p.x <= r.x + r.b && p.y >= r.y && p.y <= r.y + r.h;
-    wahl = [...new Set([...tat.alt, ...D.formen.filter(f => f.in === null && drin(f) && drin({ x: f.x + f.b, y: f.y + f.h })).map(f => f.id), ...D.linien.filter(l => punkte(D, l).every(drin)).map(l => l.id)])];
+    wahl = [...new Set([...tat.alt, ...vonLinks(D.formen.filter(f => f.in === null && drin(f) && drin({ x: f.x + f.b, y: f.y + f.h }))), ...D.linien.filter(l => punkte(D, l).every(drin)).map(l => l.id)])];
   } else if (tat.art === 'zug') {
     D = klon(tat.start); let dx = q.x - tat.q.x, dy = q.y - tat.q.y; const F = wahl.map(i => form(D, i)).filter(Boolean);
     if (F.length) {
@@ -383,7 +386,7 @@ $('alles').onclick = () => { beendeText(); if (!D.formen.length && !D.linien.len
 addEventListener('keydown', e => {
   if (schreibt || document.querySelector('dialog[open]')) return; const s = e.ctrlKey || e.metaKey, k = e.key.toLowerCase(), aufKnopf = e.target.closest?.('button,a');
   const tu = f => { e.preventDefault(); f(); };
-  if (s) { if (k === 'z') tu(() => e.shiftKey ? springe(vor, zurueck) : springe(zurueck, vor)); else if (k === 'y') tu(() => springe(vor, zurueck)); else if (k === 'd') tu(dupliziere); else if (k === 's') tu(() => $('alssvg').click()); else if (k === 'a') tu(() => { setzeWerkzeug('wahl'); wahl = [...D.formen.filter(f => f.in === null), ...D.linien].map(o => o.id); zeigeEigen(); zeichne(); }); else if ((k === 'c' || k === 'x') && wahl.length) tu(() => { ablage = { D: klon(D), wahl: [...wahl], n: 0 }; if (k === 'x') entferne(); }); else if (k === 'v' && ablage) tu(() => { ablage.n++; setzeWerkzeug('wahl'); wahl = kopiere(ablage.D, ablage.wahl, D, 20 * ablage.n, 20 * ablage.n, neueId); wahl.forEach(i => form(D, i) && ordneEin(D, i)); merke(); }); return; }
+  if (s) { if (k === 'z') tu(() => e.shiftKey ? springe(vor, zurueck) : springe(zurueck, vor)); else if (k === 'y') tu(() => springe(vor, zurueck)); else if (k === 'd') tu(dupliziere); else if (k === 's') tu(() => $('alssvg').click()); else if (k === 'a') tu(() => { setzeWerkzeug('wahl'); wahl = [...vonLinks(D.formen.filter(f => f.in === null)), ...D.linien.map(l => l.id)]; zeigeEigen(); zeichne(); }); else if ((k === 'c' || k === 'x') && wahl.length) tu(() => { ablage = { D: klon(D), wahl: [...wahl], n: 0 }; if (k === 'x') entferne(); }); else if (k === 'v' && ablage) tu(() => { ablage.n++; setzeWerkzeug('wahl'); wahl = kopiere(ablage.D, ablage.wahl, D, 20 * ablage.n, 20 * ablage.n, neueId); wahl.forEach(i => form(D, i) && ordneEin(D, i)); merke(); }); return; }
   if (k === 'escape') { if (tat) { D = JSON.parse(stand); tat = null; hilfslinien = []; } wahl = []; setzeWerkzeug('wahl'); return; }
   if (!wahl.length || e.altKey) return;
   if (k === 'delete' || k === 'backspace') tu(entferne);
