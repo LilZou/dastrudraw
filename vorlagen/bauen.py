@@ -18,6 +18,7 @@ ersetze('content="DaStruDraw Klausur">', 'content="DaStruDraw">')
 ersetze('<h1>DaStruDraw <small>Klausur</small></h1>', '<h1>DaStruDraw</h1>')
 ersetze('href="DaStruDraw-Klausur.html" download="DaStruDraw-Klausur.html"', 'href="DaStruDraw.html" download="DaStruDraw.html"')
 ersetze('Für offline herunterladen</a>', 'Für offline herunterladen</a> <a class="netz" href="DaStruDraw-Klausur.html" title="Ohne Vorlagen und Fachbegriffe, damit SuS selbst zeichnen">Klausurfassung</a>')
+ersetze('<a class="netz laden"', '<a class="netz" href="https://maphinf.de/anleitung-dastrudraw.html">Anleitung</a> <a class="netz laden"')
 ersetze("'dastrudraw'", "'dastrudraw-vorlagen'", 2)  # eigener Zwischenspeicher
 ersetze('@media (max-width:1580px)', '@media (max-width:1700px)')  # Platz für den Knopf „Vorlage“
 ersetze('</style>', lies('stil.css') + '</style>')
