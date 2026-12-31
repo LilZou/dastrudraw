@@ -1,8 +1,13 @@
 # DaStruDraw
 
-Einfaches Zeichenprogramm für den Informatikunterricht: Rechtecke, Kreise, Text, Linien und Pfeile. Damit lassen sich zum Beispiel verkettete Listen, Bäume und Graphen zeichnen und als Bild in Word einfügen.
+Zeichenprogramm für den Informatikunterricht, um Datenstrukturen darzustellen und als Bild in Word einzufügen. Es gibt zwei Fassungen:
 
-Das Programm ist bewusst neutral. Es gibt keine fertigen Datenstrukturen vor und verwendet in der Oberfläche keine Fachbegriffe, damit es sich auch für Klausuren eignet.
+| Fassung | Datei | Wofür |
+|---|---|---|
+| **DaStruDraw** | `DaStruDraw.html` | Für Lehrkräfte und Unterricht. Vorlagen für verkettete Liste, Array, Stapel, Schlange, Baum und Graph: Daten eingeben, das Bild entsteht von selbst und lässt sich danach frei ändern. Einfügen und Löschen in Listen mit nummerierten Pfeilen. |
+| **DaStruDraw Klausur** | `DaStruDraw-Klausur.html` | Für SuS in Prüfungen. Nur Rechtecke, Kreise, Text, Linien und Pfeile, ohne Vorlagen und ohne Fachbegriffe in der Oberfläche. |
+
+Beide Fassungen öffnen die Zeichnungen der jeweils anderen.
 
 - Linien und Pfeile haften an den Formen und wandern beim Verschieben mit. Zieht man an einer Linie, bekommt sie Knicke.
 - Formen aus der Leiste auf die Zeichenfläche ziehen, oder auswählen und klicken beziehungsweise aufziehen.
@@ -10,11 +15,12 @@ Das Programm ist bewusst neutral. Es gibt keine fertigen Datenstrukturen vor und
 - Bild kopieren, als PNG oder als SVG speichern. Die SVG-Datei lässt sich wieder öffnen und weiterbearbeiten.
 - Die Zeichnung übersteht ein Neuladen, wird aber beim Schließen des Tabs verworfen.
 
-Alles steckt in einer Datei, `dastrudraw.html`. Sie läuft ohne Internet und ohne Installation direkt im Browser. `index.html`, `icon.svg` und `icon.png` werden nur für die Webadresse gebraucht.
+Jede Fassung ist eine einzige Datei. Sie läuft ohne Internet und ohne Installation direkt im Browser. `index.html`, `icon.svg` und `icon.png` werden nur für die Webadresse gebraucht.
 
-- **Im Browser:** https://maphinf.de/dastrudraw/
+- **Im Browser:** https://maphinf.de/dastrudraw/, Klausurfassung: https://maphinf.de/dastrudraw/DaStruDraw-Klausur.html
 - **iPad:** die Adresse in Safari öffnen, dann Teilen → „Zum Home-Bildschirm“
-- **Ohne Internet:** `dastrudraw.html` herunterladen und per Doppelklick öffnen
+- **Ohne Internet:** in der Fußzeile auf „Für offline herunterladen“ klicken und die Datei per Doppelklick öffnen. Für Prüfungs-PCs reicht es, `DaStruDraw-Klausur.html` zu verteilen.
+- **Ändern:** `DaStruDraw.html` wird mit `python3 vorlagen/bauen.py` aus `DaStruDraw-Klausur.html` und dem Ordner `vorlagen/` gebaut
 - **Tests:** `node --test tests/*.mjs`
 
 ## Lizenz

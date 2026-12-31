@@ -1,7 +1,7 @@
 // Aufruf: node --test tests/*.mjs
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
-const html = readFileSync(new URL('../dastrudraw.html', import.meta.url), 'utf8'), kern = html.match(/<script id="kern">([\s\S]*?)<\/script>/)[1];
-const K = new Function(kern + '\nreturn { leer, form, familie, kette, reihenfolge, ordneEin, verschiebe, loesche, kopiere, randpunkt, punkte, formAn, linieAn, zeilen, passeAn, alsSvg, ausSvg, raste, wegMitte, textFeld, zielForm, richteAus, ordneInnen, innenZiele, einsatzZiel, setzeEin, aendereGroesse };')();
+const html = readFileSync(new URL('../DaStruDraw-Klausur.html', import.meta.url), 'utf8'), kern = html.match(/<script id="kern">([\s\S]*?)<\/script>/)[1];
+const K = new Function(kern + '\nreturn { leer, form, familie, kette, reihenfolge, ordneEin, verschiebe, loesche, kopiere, randpunkt, punkte, formAn, linieAn, zeilen, passeAn, alsSvg, ausSvg, raste, wegPunkt, textFeld, zielForm, richteAus, ordneInnen, innenZiele, einsatzZiel, setzeEin, aendereGroesse };')();
 const mass = (t, g) => t.length * g * .5, F = (id, art, x, y, b, h, mehr = {}) => ({ id, art, x, y, b, h, text: '', gr: 16, linie: '#1d2433', fuell: '#ffffff', strich: false, in: null, ...mehr });
 const L = (id, von, nach, mehr = {}) => ({ id, von, nach, knicke: [], spitze: 'e', punkt: false, strich: false, linie: '#1d2433', text: '', gr: 16, ...mehr });
 const ungefaehr = (a, b) => assert.ok(Math.hypot(a.x - b.x, a.y - b.y) < .01, JSON.stringify([a, b]));

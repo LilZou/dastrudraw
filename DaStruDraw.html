@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<!-- Automatisch gebaut aus DaStruDraw-Klausur.html und vorlagen/ mit vorlagen/bauen.py. Bitte nicht hier ändern. -->
+<!-- DaStruDraw, © 2026 Patrick Hetzel. Freie Software unter der GNU GPL, Version 3 oder neuer: https://www.gnu.org/licenses/gpl-3.0.html
+     Eine Datei, läuft ohne Server und ohne Internet. -->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DaStruDraw</title>
+<meta name="apple-mobile-web-app-title" content="DaStruDraw">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%232f80b9'/%3E%3Cpath d='M30 30 72 72' stroke='%23fff' stroke-width='7'/%3E%3Crect x='14' y='16' width='29' height='29' rx='3' fill='%23fff' stroke='%2322304a' stroke-width='6'/%3E%3Ccircle cx='71' cy='71' r='16' fill='%23ffd257' stroke='%2322304a' stroke-width='6'/%3E%3C/svg%3E"><link rel="apple-touch-icon" href="icon.png">
+<script>try { const m = localStorage.getItem('dastrudraw-thema'); if (m ? m === 'dunkel' : matchMedia('(prefers-color-scheme:dark)').matches) document.documentElement.classList.add('dunkel'); } catch {}</script>
+<style>
+:root { --grund:#e9eef3; --leiste:#fff; --text:#22304a; --leise:#56637a; --rand:#b9c4d1; --blau:#2f80b9; --blaudunkel:#1f6496; --hell:#e3eff8; }
+.dunkel { --grund:#161c26; --leiste:#222b39; --text:#eaf0f7; --leise:#a9b6c7; --rand:#4a586c; --blau:#3d8fc9; --blaudunkel:#8cc4ec; --hell:#2c3f54; color-scheme:dark; }
+* { box-sizing:border-box; margin:0; } [hidden] { display:none !important; }
+html, body { height:100%; } body { display:flex; flex-direction:column; background:var(--grund); color:var(--text); font:16px/1.4 "Segoe UI",system-ui,sans-serif; overflow:hidden; -webkit-user-select:none; user-select:none; -webkit-text-size-adjust:100%; }
+header { display:flex; flex-wrap:wrap; align-items:center; gap:8px 18px; padding:max(8px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 8px max(14px,env(safe-area-inset-left)); background:var(--leiste); border-bottom:1px solid var(--rand); }
+/* Als Webclip im Vollbild zeichnet das iPad oben einen verschwommenen Streifen über die Seite */
+.vollbild header { padding-top:calc(8px + max(26px,env(safe-area-inset-top))); }
+h1 { font-size:21px; font-weight:700; letter-spacing:-.01em; } h1 small { font-size:.72em; font-weight:600; color:var(--blaudunkel); } .gruppe { display:flex; gap:4px; align-items:center; } .rechts { margin-left:auto; }
+button { font:inherit; font-size:15px; color:inherit; background:none; border:1px solid transparent; border-radius:8px; min-height:44px; min-width:44px; padding:0 11px; display:inline-flex; align-items:center; justify-content:center; gap:7px; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+@media (hover:hover) { button:hover { background:var(--hell); } } button:disabled { opacity:.35; cursor:default; background:none; } button svg { width:22px; height:22px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+button[aria-pressed=true] { background:var(--blau); color:#fff; } .haupt { background:var(--blau); color:#fff; font-weight:600; } .haupt:hover { background:var(--blaudunkel); } .haupt:disabled { background:var(--blau); } .dunkel .haupt:hover:enabled { background:#4d9fd9; }
+/* Schalter hell/dunkel wie in den anderen Apps: Der runde Knopf liegt auf der Sonne oder auf dem Mond */
+#thema { position:relative; flex:none; justify-content:space-between; gap:0; width:64px; height:34px; min-height:0; margin-left:8px; padding:0 7px; border:1px solid var(--rand); border-radius:17px; background:var(--grund); }
+#thema::before { content:""; position:absolute; top:2px; left:2px; width:28px; height:28px; border-radius:50%; background:#ffd257; transition:transform .18s; } #thema::after { content:""; position:absolute; inset:-6px; }
+#thema svg { position:relative; width:18px; height:18px; stroke:none; color:var(--leise); } #thema .sonne { color:#5a3d00; }
+.dunkel #thema::before { transform:translateX(30px); background:#c9d6ee; } .dunkel #thema .sonne { color:var(--leise); } .dunkel #thema .mond { color:#1b2433; }
+@media (prefers-reduced-motion:reduce) { #thema::before { transition:none; } }
+:focus-visible { outline:3px solid var(--blaudunkel); outline-offset:1px; }
+#flaeche { position:relative; flex:1; min-height:0; overflow:hidden; background:#fff; } #blatt { position:absolute; inset:0; width:100%; height:100%; touch-action:none; display:block; } #blatt.zeichnen { cursor:crosshair; }
+#leer { position:absolute; inset:0; display:grid; place-items:center; text-align:center; color:#56637a; font-size:18px; pointer-events:none; padding:24px; }
+#eingabe { position:absolute; resize:none; overflow:hidden; border:2px solid #2f80b9; border-radius:4px; background:#fff; color:#1d2433; text-align:center; font-family:Arial,Helvetica,sans-serif; line-height:1.2; padding:4px; outline:none; -webkit-user-select:text; user-select:text; }
+#eigen { position:absolute; left:10px; right:10px; bottom:14px; width:fit-content; margin:0 auto; display:flex; flex-wrap:wrap; justify-content:center; gap:4px 14px; padding:6px 12px; background:var(--leiste); border:1px solid var(--rand); border-radius:14px; box-shadow:0 3px 14px #22304a2e; }
+#eigen .gruppe > span { font-size:14px; color:var(--leise); margin-right:2px; } .farbe { min-width:36px; min-height:44px; padding:0; } .farbe i { width:24px; height:24px; border-radius:50%; border:1.5px solid #7c8899; } .farbe[aria-pressed=true] { background:none; } .farbe[aria-pressed=true] i { outline:3px solid var(--blau); outline-offset:2px; }
+#zoom { position:absolute; right:12px; top:12px; display:flex; flex-direction:column; background:var(--leiste); border:1px solid var(--rand); border-radius:10px; } #groesser, #kleiner { font-size:23px; }
+footer { display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px 18px; padding:5px max(14px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left)); font-size:14px; color:var(--leise); background:var(--leiste); border-top:1px solid var(--rand); } footer a { color:inherit; } footer a, .version { display:inline-block; margin-left:8px; }
+#meldung { position:absolute; left:50%; top:14px; transform:translateX(-50%); width:max-content; max-width:min(520px,calc(100% - 150px)); padding:11px 18px; border-radius:10px; background:#22304a; color:#fff; text-align:center; text-wrap:balance; font-weight:600; box-shadow:0 4px 16px #22304a55; pointer-events:none; z-index:2; }
+/* Herunterladen nur anbieten, wo es sinnvoll ist: nicht in der heruntergeladenen Datei und nicht als App auf dem Tablet */
+.offline .netz, .vollbild .laden { display:none; }
+@media (max-width:1700px) { .kurz span { display:none; } } @media (max-width:640px) { header { gap:4px 6px; } footer a, footer .version { margin:0 8px 0 0; } .kurz { gap:0; } .kurz button { min-width:38px; padding:0 5px; gap:3px; white-space:nowrap; } h1 { font-size:18px; } h1 small { display:none; } button { padding:0 8px; } .rechts { display:contents; } .kurz { order:2; } #thema { order:1; margin-left:auto; } #werkzeuge { order:3; width:100%; justify-content:space-between; } #werkzeuge span { display:none; } #hilfe { display:none; } }
+/* ---------- Vorlagen ---------- */
+#vorlage { border-color:var(--blau); color:var(--blaudunkel); font-weight:600; } .oberhalb { white-space:nowrap; }
+dialog { width:min(1080px,calc(100vw - 24px)); max-width:none; height:min(760px,calc(100dvh - 24px)); max-height:none; margin:auto; padding:0; border:1px solid var(--rand); border-radius:14px; background:var(--leiste); color:var(--text); box-shadow:0 12px 50px #0b142555; } dialog::backdrop { background:#0f172a80; }
+#vform { height:100%; display:grid; grid-template:auto minmax(0,1fr) auto / minmax(330px,42%) minmax(0,1fr); }
+#varten { grid-column:1/-1; display:grid; grid-template-columns:repeat(6,1fr); gap:6px; padding:12px 14px; border-bottom:1px solid var(--rand); } #varten button { flex-direction:column; gap:2px; padding:6px 4px; border-color:var(--rand); font-size:15px; } #varten svg { width:46px; height:28px; stroke-width:1.7; } #varten button[aria-pressed=true] { border-color:transparent; }
+#vfelder { overflow:auto; padding:14px 16px 20px; border-right:1px solid var(--rand); display:flex; flex-direction:column; gap:16px; }
+#vfelder h2 { font-size:16px; margin-bottom:6px; } #vfelder p { font-size:14px; color:var(--leise); margin-top:6px; }
+.kopfzeile { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:6px; } .kopfzeile h2 { margin:0 !important; }
+.zaehler { display:inline-flex; align-items:center; } .zaehler button { border-color:var(--rand); font-size:21px; } .zaehler output { min-width:40px; text-align:center; font-weight:600; font-variant-numeric:tabular-nums; }
+.werte { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:8px; } .wert { display:flex; align-items:center; gap:6px; } .wert span { min-width:22px; text-align:right; font-size:14px; color:var(--leise); font-variant-numeric:tabular-nums; }
+dialog input[type=text], dialog textarea { width:100%; min-width:0; min-height:40px; padding:7px 9px; font:inherit; color:inherit; background:var(--grund); border:1px solid var(--rand); border-radius:7px; -webkit-user-select:text; user-select:text; } dialog textarea { min-height:92px; resize:vertical; }
+.wahlreihe { display:flex; border:1px solid var(--rand); border-radius:9px; overflow:hidden; } .wahlreihe button { flex:1; border-radius:0; border:0; } .wahlreihe button + button { border-left:1px solid var(--rand); }
+.haken { display:flex; align-items:center; gap:9px; min-height:40px; } .haken input { width:20px; height:20px; accent-color:var(--blau); } .zeile { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:8px; } .zeile input[type=text] { max-width:190px; }
+#vschau { min-width:0; min-height:0; background:#fff; display:flex; flex-direction:column; } #vschau svg { flex:1; min-height:0; width:100%; padding:16px; } #vhinweis { padding:8px 14px; background:#fff1c2; color:#4d3a00; font-size:15px; }
+#vfuss { grid-column:1/-1; display:flex; justify-content:flex-end; gap:10px; padding:10px 14px; border-top:1px solid var(--rand); } #vfuss button { padding:0 18px; } #vab { border-color:var(--rand); }
+@media (max-width:760px) { #vform { grid-template:auto 30% minmax(0,1fr) auto / minmax(0,1fr); } #varten { grid-template-columns:repeat(3,1fr); padding:8px; } #varten svg { height:20px; } #vschau { order:1; border-bottom:1px solid var(--rand); } #vschau svg { padding:8px; } #vfelder { order:2; border-right:0; } #vfuss { order:3; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>DaStruDraw</h1>
+  <div class="gruppe" id="werkzeuge" role="group" aria-label="Werkzeug"></div>
+  <button id="vorlage" class="oberhalb" title="Liste, Array, Stapel, Schlange, Baum oder Graph einfügen">Vorlage …</button>
+  <div class="gruppe"><button id="zurueck" aria-label="Rückgängig" title="Rückgängig (Strg+Z)"><svg viewBox="0 0 24 24"><path d="M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3" transform="translate(0 -2)"/></svg></button><button id="vor" aria-label="Wiederholen" title="Wiederholen (Strg+Y)"><svg viewBox="0 0 24 24"><path d="M15 5l5 5-5 5M20 10H10a6 6 0 0 0 0 12h3" transform="translate(0 -2)"/></svg></button></div>
+  <div class="gruppe rechts"><div class="gruppe kurz"><button id="neu" title="Neue Zeichnung"><svg viewBox="0 0 24 24"><path d="M14 3H6v18h12V7zM14 3v4h4"/></svg><span>Neu</span></button><button id="oeffnen" title="Gespeicherte SVG-Datei öffnen"><svg viewBox="0 0 24 24"><path d="M3 19V5h6l2 3h10v11z"/></svg><span>Öffnen</span></button><button id="alssvg" title="Als SVG speichern, lässt sich hier wieder öffnen"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>SVG</button><button id="alspng" title="Als PNG-Bild speichern"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>PNG</button><button id="kopieren" class="haupt" title="Bild kopieren und zum Beispiel in Word einfügen">Bild kopieren</button></div><button id="thema" role="switch" aria-label="Dunkle Oberfläche"><svg class="sonne" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.8" fill="currentColor"/><path d="M19.6 12.0L22.4 12.0M17.4 17.4L19.4 19.4M12.0 19.6L12.0 22.4M6.6 17.4L4.6 19.4M4.4 12.0L1.6 12.0M6.6 6.6L4.6 4.6M12.0 4.4L12.0 1.6M17.4 6.6L19.4 4.6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><svg class="mond" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.6A8.6 8.6 0 0 1 9.4 4 8.6 8.6 0 1 0 20 14.6Z" fill="currentColor"/></svg></button></div>
+</header>
+<div id="flaeche">
+  <svg id="blatt" aria-label="Zeichenfläche"><defs><pattern id="punkte" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="1" fill="#cfd8e2"/></pattern></defs><rect id="raster" width="100%" height="100%" fill="url(#punkte)"/><g id="welt"><g id="bild"></g><g id="auf"></g></g></svg>
+  <p id="leer">Wähle oben „Vorlage …“ oder ziehe eine Form hierher.</p>
+  <textarea id="eingabe" rows="1" hidden spellcheck="false" aria-label="Beschriftung"></textarea>
+  <div id="zoom"><button id="groesser" aria-label="Vergrößern">+</button><button id="kleiner" aria-label="Verkleinern">−</button><button id="alles" aria-label="Ganze Zeichnung zeigen" title="Ganze Zeichnung zeigen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div>
+  <div id="eigen" hidden></div>
+  <div id="meldung" role="status" hidden></div>
+</div>
+<footer><span id="hilfe" role="status"></span><span>© 2026 Patrick Hetzel <span class="version">Version 31.12.2026-3</span> <a class="netz laden" href="DaStruDraw.html" download="DaStruDraw.html" title="Eine einzige Datei, läuft per Doppelklick ohne Internet und ohne Installation">Für offline herunterladen</a> <a class="netz" href="DaStruDraw-Klausur.html" title="Ohne Vorlagen und Fachbegriffe, damit SuS selbst zeichnen">Klausurfassung</a> <a href="https://maphinf.de">MaPhInf</a> <a href="https://maphinf.de/impressum.html">Impressum</a> <a href="https://maphinf.de/datenschutz.html">Datenschutz</a></span></footer>
+<dialog id="vorlagen" aria-label="Vorlage einfügen"><div id="vform">
+  <div id="varten" role="group" aria-label="Datenstruktur"></div>
+  <div id="vfelder"></div>
+  <div id="vschau"><svg id="vbild" role="img" aria-label="Vorschau"></svg><div id="vhinweis" role="status" hidden></div></div>
+  <div id="vfuss"><button id="vab">Abbrechen</button><button id="vein" class="haupt">In die Zeichnung einfügen</button></div>
+</div></dialog>
+<input type="file" id="datei" accept=".svg,image/svg+xml" hidden>
+<script id="kern">
+'use strict';
+/* ---------- Kern: ohne Oberfläche, wird auch von tests/kern.test.mjs geladen ----------
+   Zeichnung: { formen, linien }
+   Form: { id, art: r (Rechteck) | k (Kreis) | t (Text), x, y, b, h, text, gr, linie, fuell, strich, in: id der umgebenden Form oder null }
+   Linie: { id, von, nach: { f: Form-id } oder { x, y }, knicke: [{x, y}], spitze: '' | 'e' | 'be', punkt, strich, linie, text, gr }
+   Nur falls vorhanden: Form.an (id der Form, mit der sie wandert), Linie.nr (Zahl im Kreis daneben), Linie.kreuz (durchgestrichen), Linie.ort (Stelle des Textes, 0 bis 1) */
+const leer = () => ({ formen: [], linien: [] }), SCHWARZ = '#1d2433', GR = 20; // GR: normale Schriftgröße
+const form = (D, id) => D.formen.find(f => f.id === id);
+const mitte = f => ({ x: f.x + f.b / 2, y: f.y + f.h / 2 });
+const enthaelt = (a, b) => a.x <= b.x + 1 && a.y <= b.y + 1 && a.x + a.b >= b.x + b.b - 1 && a.y + a.h >= b.y + b.h - 1 && a.b * a.h > b.b * b.h;
+const kinder = (D, id) => D.formen.filter(f => f.in === id);
+const familie = (D, id) => [id, ...D.formen.filter(f => f.in === id || f.an === id).flatMap(k => familie(D, k.id))];
+const kette = (D, id) => { const l = []; for (let f = form(D, id); f; f = form(D, f.in)) l.unshift(f.id); return l; }; // von außen nach innen
+const reihenfolge = (D, id = null) => D.formen.filter(f => f.in === id).flatMap(f => [f, ...reihenfolge(D, f.id)]); // Äußeres zuerst gezeichnet
+
+/* Liegt eine Form ganz in einem Rechteck, gehört sie dazu. fangen: auch umgekehrt Formen aufnehmen, die jetzt in f liegen */
+function ordneEin(D, id, fangen) {
+  const f = form(D, id), eigene = new Set(familie(D, id));
+  f.in = D.formen.filter(p => p.art === 'r' && !eigene.has(p.id) && enthaelt(p, f)).sort((a, b) => a.b * a.h - b.b * b.h)[0]?.id ?? null;
+  if (!fangen) return;
+  for (const k of kinder(D, id)) if (!enthaelt(f, k)) k.in = f.in;
+  if (f.art === 'r') for (const g of D.formen) if (g !== f && g.in === f.in && enthaelt(f, g)) g.in = id;
+}
+function verschiebe(D, ids, dx, dy) {
+  const alle = new Set(ids.flatMap(id => form(D, id) ? familie(D, id) : [])), dabei = e => e.f !== undefined ? alle.has(e.f) : false;
+  for (const f of D.formen) if (alle.has(f.id)) { f.x += dx; f.y += dy; }
+  for (const l of D.linien) {
+    const selbst = ids.includes(l.id);
+    for (const e of [l.von, l.nach]) if (e.f === undefined && selbst) { e.x += dx; e.y += dy; }
+    if (dabei(l.von) && dabei(l.nach) || selbst && [l.von, l.nach].every(e => e.f === undefined || dabei(e))) for (const k of l.knicke) { k.x += dx; k.y += dy; }
+  }
+}
+function loesche(D, ids) {
+  const weg = new Set(ids.flatMap(id => form(D, id) ? familie(D, id) : [id]));
+  D.formen = D.formen.filter(f => !weg.has(f.id)); D.linien = D.linien.filter(l => !weg.has(l.id) && !weg.has(l.von.f) && !weg.has(l.nach.f));
+}
+/* Kopie mit neuen ids; Linien kommen mit, wenn beide Enden dabei sind. Liefert die neuen ids zur Auswahl */
+function kopiere(Q, ids, Z, dx, dy, neueId) {
+  const alle = new Set(ids.flatMap(id => form(Q, id) ? familie(Q, id) : [])), neu = new Map(), ab = e => e.f !== undefined ? { f: neu.get(e.f) } : { x: e.x + dx, y: e.y + dy };
+  for (const f of Q.formen) if (alle.has(f.id)) neu.set(f.id, neueId());
+  const formen = Q.formen.filter(f => alle.has(f.id)).map(f => ({ ...f, id: neu.get(f.id), in: neu.get(f.in) ?? null, ...(f.an ? { an: neu.get(f.an) } : {}), x: f.x + dx, y: f.y + dy }));
+  const linien = Q.linien.filter(l => [l.von, l.nach].every(e => e.f === undefined ? ids.includes(l.id) : alle.has(e.f))).map(l => { const id = neueId(); neu.set(l.id, id); return { ...l, id, von: ab(l.von), nach: ab(l.nach), knicke: l.knicke.map(k => ({ x: k.x + dx, y: k.y + dy })) }; });
+  Z.formen.push(...formen); Z.linien.push(...linien); return ids.map(i => neu.get(i)).filter(Boolean);
+}
+
+/* Punkt auf dem Rand von f in Richtung ziel */
+function randpunkt(f, ziel) {
+  const m = mitte(f), dx = ziel.x - m.x, dy = ziel.y - m.y; if (!dx && !dy) return m;
+  const t = f.art === 'k' ? f.b / 2 / Math.hypot(dx, dy) : Math.min(dx ? f.b / 2 / Math.abs(dx) : Infinity, dy ? f.h / 2 / Math.abs(dy) : Infinity);
+  return { x: m.x + dx * t, y: m.y + dy * t };
+}
+function punkte(D, l) {
+  const ort = e => e.f !== undefined ? mitte(form(D, e.f)) : e, p = [ort(l.von), ...l.knicke, ort(l.nach)];
+  /* Pfeil zwischen übereinander oder nebeneinander liegenden Formen gerade halten, wenn sie sich genügend überdecken */
+  if (!l.knicke.length) {
+    const a = form(D, l.von.f), b = form(D, l.nach.f), klemme = (w, u, o) => Math.max(u, Math.min(o, w)), eck = f => f ? f.art !== 'k' : true;
+    if (eck(a) && eck(b) && (a || b)) {
+      const A = a ?? { x: p[0].x, y: p[0].y, b: 0, h: 0 }, B = b ?? { x: p[1].x, y: p[1].y, b: 0, h: 0 };
+      for (const [x, y, br, ho] of [['x', 'y', 'b', 'h'], ['y', 'x', 'h', 'b']]) {
+        const u = Math.max(A[x], B[x]), o = Math.min(A[x] + A[br], B[x] + B[br]), klein = Math.min(A[br], B[br]);
+        const getrennt = A[y] + A[ho] <= B[y] || B[y] + B[ho] <= A[y];
+        if (getrennt && o - u >= klein * .5) { const w = klemme(klein === A[br] ? A[x] + A[br] / 2 : B[x] + B[br] / 2, u, o), erst = A[y] < B[y]; return [{ [x]: w, [y]: erst ? A[y] + A[ho] : A[y] }, { [x]: w, [y]: erst ? B[y] : B[y] + B[ho] }]; }
+      }
+    }
+  }
+  const a = form(D, l.von.f), b = form(D, l.nach.f), erg = [...p]; if (a) erg[0] = randpunkt(a, p[1]); if (b) erg[erg.length - 1] = randpunkt(b, p.at(-2)); return erg;
+}
+function wegPunkt(p, teil = .5) { const s = p.slice(1).map((q, i) => Math.hypot(q.x - p[i].x, q.y - p[i].y)); let r = s.reduce((a, b) => a + b, 0) * teil; for (let i = 0; i < s.length; i++) { if (r <= s[i]) { const t = s[i] ? r / s[i] : 0; return { x: p[i].x + (p[i + 1].x - p[i].x) * t, y: p[i].y + (p[i + 1].y - p[i].y) * t }; } r -= s[i]; } return p[0]; }
+const textOrt = (l, p) => wegPunkt(p, l.ort ?? .5);
+/* Die Zahl steht neben der Linie, eher darüber oder links */
+function nrOrt(l, p) { const t = l.text ? .25 : .5, m = wegPunkt(p, t), a = wegPunkt(p, t - .02), b = wegPunkt(p, t + .02), n = Math.hypot(b.x - a.x, b.y - a.y) || 1; let x = (b.y - a.y) / n, y = (a.x - b.x) / n; if (y > .01 || Math.abs(y) <= .01 && x > 0) { x = -x; y = -y; } return { x: m.x + x * 19, y: m.y + y * 19 }; }
+function abstand(q, a, b) { const dx = b.x - a.x, dy = b.y - a.y, n = dx * dx + dy * dy, t = n ? Math.max(0, Math.min(1, ((q.x - a.x) * dx + (q.y - a.y) * dy) / n)) : 0; return Math.hypot(q.x - a.x - t * dx, q.y - a.y - t * dy); }
+const formAn = (D, q) => reihenfolge(D).filter(f => f.art === 'k' ? Math.hypot(q.x - f.x - f.b / 2, q.y - f.y - f.h / 2) <= f.b / 2 : q.x >= f.x && q.x <= f.x + f.b && q.y >= f.y && q.y <= f.y + f.h).at(-1) ?? null;
+const linieAn = (D, q, nah) => D.linien.findLast(l => { const p = punkte(D, l), m = textOrt(l, p), z = l.nr ? nrOrt(l, p) : null; return p.slice(1).some((e, i) => abstand(q, p[i], e) <= nah) || z && Math.hypot(q.x - z.x, q.y - z.y) < 12 || l.text && Math.hypot(q.x - m.x, q.y - m.y) < 14; }) ?? null;
+
+/* ---------- Text: mass(Text, Größe) liefert die Breite ---------- */
+function zeilen(text, breite, gr, mass) {
+  return text.split('\n').flatMap(abs => { const l = ['']; for (const w of abs.split(/\s+/).filter(Boolean)) { const t = l.at(-1) ? l.at(-1) + ' ' + w : w; if (l.at(-1) && mass(t, gr) > breite) l.push(w); else l[l.length - 1] = t; } return l; });
+}
+/* Platz für den Text: ganze Form, bei Rechtecken mit Inhalt der größte freie Streifen daneben, darüber oder darunter */
+function textFeld(D, f) {
+  const k = f.art === 'r' ? kinder(D, f.id) : []; if (!k.length) return { x: f.x, y: f.y, b: f.b, h: f.h, seite: '' };
+  const l = Math.min(...k.map(c => c.x)), o = Math.min(...k.map(c => c.y)), r = Math.max(...k.map(c => c.x + c.b)), u = Math.max(...k.map(c => c.y + c.h));
+  return [{ x: f.x, y: f.y, b: l - f.x, h: f.h, seite: 'l' }, { x: r, y: f.y, b: f.x + f.b - r, h: f.h, seite: 'r' }, { x: f.x, y: f.y, b: f.b, h: o - f.y, seite: 'o' }, { x: f.x, y: u, b: f.b, h: f.y + f.h - u, seite: 'u' }].reduce((a, b) => b.b * b.h > a.b * a.h + 1 ? b : a);
+}
+const textBreite = (D, f) => f.art === 't' ? Infinity : f.art === 'k' ? f.b * .84 : Math.max(10, textFeld(D, f).b - 12);
+/* Rechteck p nach rechts und unten vergrößern. Inneres, das ringsum am Rand anliegt (auch mit gleichem Abstand), wächst mit */
+function dehne(D, p, db, dh, fertig = new Set()) { // fertig: Inneres, das schon angepasst ist
+  const rand = (a, b) => Math.abs(a - b) < 1.5 && a < 16;
+  for (const k of kinder(D, p.id)) if (k.art === 'r' && !fertig.has(k)) { const h = rand(k.y - p.y, p.y + p.h - k.y - k.h) ? dh : 0, b = rand(k.x - p.x, p.x + p.b - k.x - k.b) ? db : 0; if (h || b) dehne(D, k, b, h); }
+  p.b += db; p.h += dh;
+}
+/* Form im Verbund vergrößern: Felder derselben Reihe oder Spalte wachsen mit, was dahinter oder darunter liegt, rückt weiter,
+   das umgebende Rechteck behält seinen Innenabstand */
+function wachse(D, f, db, dh, schon) {
+  if (db <= 0 && dh <= 0) return; const p = form(D, f.in), a = { ...f }, alle = p ? kinder(D, p.id) : [], rechts = () => Math.max(...alle.map(k => k.x + k.b)), unten = () => Math.max(...alle.map(k => k.y + k.h)); if (!p) { dehne(D, f, db, dh, schon); return; }
+  const r = rechts(), u = unten(), gleich = (x, y) => Math.abs(x - y) < 1.5, fertig = new Set([f]); dehne(D, f, db, dh, schon);
+  for (const k of alle) if (k !== f) {
+    const daneben = k.x >= a.x + a.b - 1.5, darunter = k.y >= a.y + a.h - 1.5, reihe = k.art === 'r' && gleich(k.y, a.y) && gleich(k.h, a.h), spalte = k.art === 'r' && gleich(k.x, a.x) && gleich(k.b, a.b);
+    dehne(D, k, spalte ? db : 0, reihe ? dh : 0); verschiebe(D, [k.id], daneben ? db : 0, darunter ? dh : 0); if (spalte && db || reihe && dh || daneben && db || darunter && dh) fertig.add(k);
+  }
+  wachse(D, p, Math.max(0, rechts() - r), Math.max(0, unten() - u), fertig);
+}
+/* Form so weit vergrößern, dass der Text hineinpasst; umgebende Rechtecke wachsen mit */
+function passeAn(D, f, mass) {
+  const m = mitte(f), wort = Math.max(0, ...f.text.split(/\s+/).map(w => mass(w, f.gr))), zh = f.gr * 1.2;
+  if (f.art === 't') { const z = f.text.split('\n'); f.b = Math.max(20, ...z.map(t => mass(t, f.gr) + 8)); f.h = z.length * zh + 6; f.x = m.x - f.b / 2; f.y = m.y - f.h / 2; }
+  else if (f.art === 'k' && f.text) { let d = f.b; for (; d < 2000; d += 4) { const z = zeilen(f.text, d * .84, f.gr, mass), h = z.length * zh; if (z.every((t, i) => Math.hypot(mass(t, f.gr) / 2, Math.max(Math.abs(i * zh - h / 2), Math.abs((i + 1) * zh - h / 2)) * .8) <= d / 2 - 2)) break; } f.b = f.h = d; f.x = m.x - d / 2; f.y = m.y - d / 2; }
+  else if (f.text) {
+    const s = textFeld(D, f), db = Math.max(0, Math.ceil(wort + 13 - s.b)), innen = kinder(D, f.id).map(k => k.id), dh = Math.max(0, Math.ceil(zeilen(f.text, s.b + db - 12, f.gr, mass).length * zh + 8 - s.h));
+    if (s.seite === 'l') verschiebe(D, innen, db, 0); if (s.seite === 'o') verschiebe(D, innen, 0, dh); wachse(D, f, db, dh); if (f.in === null && !s.seite) f.x -= db / 2; return;
+  }
+  for (let k = f, p = form(D, f.in); p; k = p, p = form(D, p.in)) { // Kreise und freier Text wachsen um ihre Mitte
+    const l = Math.min(0, k.x - p.x), o = Math.min(0, k.y - p.y); p.x += l; p.y += o; p.b = Math.max(p.b - l, k.x + k.b - p.x); p.h = Math.max(p.h - o, k.y + k.h - p.y);
+  }
+}
+
+/* Ziel einer Linie: Wer auf ein Rechteck in einem Rechteck zeigt, meint das äußere. Ausnahme: Die Linie beginnt selbst darin */
+function zielForm(D, f, von) { if (!f || f.art === 'k') return f; const start = von === undefined ? [] : kette(D, von); let z = f; for (let p = form(D, f.in); p && !start.includes(p.id); p = form(D, p.in)) z = p; return z; }
+
+/* ---------- Ausrichten: art 'zeile' | 'spalte' (Mitten auf eine Linie, die zuerst gewählte Form bleibt), 'waagrecht' | 'senkrecht' (gleiche Lücken, die äußeren bleiben) ---------- */
+function aussen(D, ids) { return ids.filter(i => form(D, i) && !kette(D, i).slice(0, -1).some(p => ids.includes(p))).map(i => form(D, i)); }
+function richteAus(D, ids, art) {
+  const l = aussen(D, ids), quer = art === 'zeile' || art === 'waagrecht', [a, b] = quer ? ['x', 'b'] : ['y', 'h']; if (l.length < 2) return;
+  const m = mitte(l[0]); l.sort((f, g) => f[a] + f[b] / 2 - g[a] - g[b] / 2);
+  if (art === 'zeile') for (const f of l) verschiebe(D, [f.id], 0, m.y - mitte(f).y); else if (art === 'spalte') for (const f of l) verschiebe(D, [f.id], m.x - mitte(f).x, 0);
+  else { const n = l.at(-1), luecke = (n[a] + n[b] - l[0][a] - l.reduce((s, f) => s + f[b], 0)) / (l.length - 1); let p = l[0][a]; for (const f of l) { const d = p - f[a]; verschiebe(D, [f.id], quer ? d : 0, quer ? 0 : d); p += f[b] + luecke; } }
+}
+
+/* ---------- Inneres im Rechteck p anordnen: art 'mitteX' | 'mitteY' | 'rand' (ringsum gleicher Rand, Felder schließen aneinander an) ---------- */
+function setzeRechteck(D, f, x, y, b, h) { // samt Inhalt
+  const sx = b / f.b, sy = h / f.h, a = { ...f };
+  for (const k of kinder(D, f.id)) { const nx = x + (k.x - a.x) * sx, ny = y + (k.y - a.y) * sy; if (k.art === 'r') setzeRechteck(D, k, nx, ny, k.b * sx, k.h * sy); else verschiebe(D, [k.id], nx + k.b * (sx - 1) / 2 - k.x, ny + k.h * (sy - 1) / 2 - k.y); }
+  Object.assign(f, { x, y, b, h });
+}
+/* Füllen die inneren Rechtecke p aus (ringsum höchstens 20 Rand, kein Text daneben)? Dann wachsen und schrumpfen sie mit */
+function gefuellt(D, p) {
+  const k = kinder(D, p.id); if (p.art !== 'r' || p.text || !k.length || k.some(c => c.art !== 'r') || k.length > 1 && !reihung(D, p)) return null;
+  const l = Math.min(...k.map(c => c.x)) - p.x, o = Math.min(...k.map(c => c.y)) - p.y, r = p.x + p.b - Math.max(...k.map(c => c.x + c.b)), u = p.y + p.h - Math.max(...k.map(c => c.y + c.h));
+  return [l, o, r, u].every(w => w > -1.5 && w <= 20) ? { k, l, o, r, u } : null;
+}
+/* Rechteck auf neue Lage und Größe bringen; ein ausgefülltes behält dabei seinen Rand */
+function aendereGroesse(D, p, x, y, b, h) {
+  const g = gefuellt(D, p); if (!g) { Object.assign(p, { x, y, b, h }); return; }
+  const { k, l, o, r, u } = g, ab = p.b - l - r, ah = p.h - o - u, sx = Math.max(15 * k.length, b - l - r) / ab, sy = Math.max(15, h - o - u) / ah, ax = p.x + l, ay = p.y + o;
+  for (const c of k) { const n = [x + l + (c.x - ax) * sx, y + o + (c.y - ay) * sy, c.b * sx, c.h * sy]; if (gefuellt(D, c)) aendereGroesse(D, c, ...n); else setzeRechteck(D, c, ...n); }
+  Object.assign(p, { x, y, b: ab * sx + l + r, h: ah * sy + o + u });
+}
+/* Steht daneben Text des äußeren Rechtecks, würde ihn das Zentrieren in dieser Richtung verdecken */
+const kannMitte = (D, p, art) => !p.text || !(art === 'mitteX' ? 'lr' : 'ou').includes(textFeld(D, p).seite);
+function ordneInnen(D, p, art, mass) {
+  const k = kinder(D, p.id); if (!k.length) return;
+  const kasten = () => { const x = Math.min(...k.map(c => c.x)), y = Math.min(...k.map(c => c.y)); return { x, y, b: Math.max(...k.map(c => c.x + c.b)) - x, h: Math.max(...k.map(c => c.y + c.h)) - y }; }, a = kasten();
+  /* nebeneinander oder untereinander? Kleine Überlappungen vom Zeichnen nach Augenmaß zählen nicht */
+  const folge = (x, b) => { const l = [...k].sort((f, g) => f[x] + f[b] / 2 - g[x] - g[b] / 2); return l.every((f, i) => !i || l[i - 1][x] + l[i - 1][b] - f[x] <= Math.min(f[b], l[i - 1][b]) * .3) ? l : null; }, reihe = folge('x', 'b'), spalte = folge('y', 'h');
+  /* Bleibt an einer Seite viel frei, steht dort Text des äußeren Rechtecks (oder kommt noch hin): Platz lassen */
+  const rand = { l: a.x - p.x, r: p.x + p.b - a.x - a.b, o: a.y - p.y, u: p.y + p.h - a.y - a.h }, gegen = { l: 'r', r: 'l', o: 'u', u: 'o' }, frei = Object.keys(rand).find(s => rand[s] > (s === 'l' || s === 'r' ? p.b : p.h) * .3 && rand[s] > 2.5 * Math.max(4, rand[gegen[s]])) ?? '';
+  if (art !== 'rand') {
+    const quer = art === 'mitteX', [x, b] = quer ? ['x', 'b'] : ['y', 'h'], einzeln = quer ? spalte && !reihe || k.length === 1 : !!reihe; if (!kannMitte(D, p, art)) return;
+    for (const c of k) { const m = einzeln ? c[x] + c[b] / 2 : a[x] + a[b] / 2, d = p[x] + p[b] / 2 - m; verschiebe(D, [c.id], quer ? d : 0, quer ? 0 : d); } return;
+  }
+  const werte = Object.keys(rand).filter(s => s !== frei).map(s => rand[s]).sort((x, y) => x - y), mitteWert = werte[Math.floor((werte.length - 1) / 2)], m = mitteWert < 4 ? 0 : Math.max(5, Math.min(20, Math.round(mitteWert / 5) * 5));
+  const z = { x: frei === 'l' ? a.x : p.x + m, y: frei === 'o' ? a.y : p.y + m }; z.b = (frei === 'r' ? a.x + a.b : p.x + p.b - m) - z.x; z.h = (frei === 'u' ? a.y + a.h : p.y + p.h - m) - z.y; if (z.b < 10 || z.h < 10) return;
+  const nurRechtecke = k.every(c => c.art === 'r'), l = nurRechtecke ? reihe ?? spalte : null;
+  if (l) {
+    const [x, b, y, h] = reihe ? ['x', 'b', 'y', 'h'] : ['y', 'h', 'x', 'b'], luecken = l.slice(1).map((f, i) => f[x] - l[i][x] - l[i][b]), schnitt = luecken.reduce((s, w) => s + w, 0) / Math.max(1, luecken.length), g = schnitt < 6 ? 0 : Math.max(5, Math.min(20, Math.round(schnitt / 5) * 5)), je = (z[b] - g * luecken.length) / l.reduce((s, f) => s + f[b], 0);
+    let o = z[x]; for (const f of l) { const w = f[b] * je; if (reihe) setzeRechteck(D, f, o, z.y, w, z.h); else setzeRechteck(D, f, z.x, o, z.b, w); o += w + g; }
+  } else for (const c of k) { const nx = z.x + (c.x - a.x) * z.b / a.b, ny = z.y + (c.y - a.y) * z.h / a.h; if (c.art === 'r') setzeRechteck(D, c, nx, ny, c.b * z.b / a.b, c.h * z.h / a.h); else verschiebe(D, [c.id], nx + c.b * (z.b / a.b - 1) / 2 - c.x, ny + c.h * (z.h / a.h - 1) / 2 - c.y); }
+  for (const c of k) if (c.art === 'r' && c.text) passeAn(D, c, mass); // falls ein Feld schmaler wurde als sein Text
+}
+/* Gemeint ist das gewählte Rechteck mit Inhalt oder, wenn ein inneres gewählt ist, das umgebende */
+const innenZiele = (D, ids) => [...new Set(aussen(D, ids).map(f => kinder(D, f.id).length ? f.id : f.in).filter(Boolean))].map(i => form(D, i));
+
+/* ---------- Rechteck auf ein Rechteck geklickt: Es kommt hinein, neben oder unter die schon vorhandenen ---------- */
+const GROSS = p => p.b >= 280 && p.h >= 120; // in einem großen Rahmen bleibt es bei der normalen Größe
+/* Liegen die inneren Rechtecke dicht nebeneinander (quer) oder untereinander? */
+function reihung(D, p) {
+  const k = kinder(D, p.id); if (!k.length || k.some(c => c.art !== 'r')) return null; if (k.length === 1) return GROSS(p) ? null : { quer: true, l: k };
+  for (const quer of [true, false]) {
+    const [x, b, y, h] = quer ? ['x', 'b', 'y', 'h'] : ['y', 'h', 'x', 'b'], l = [...k].sort((f, g) => f[x] + f[b] / 2 - g[x] - g[b] / 2);
+    if (l.every((g, i) => { const v = l[i - 1]; return !v || Math.abs(g[x] - v[x] - v[b]) <= 20 && Math.min(v[y] + v[h], g[y] + g[h]) - Math.max(v[y], g[y]) > .5 * Math.min(v[h], g[h]); })) return { quer, l };
+  }
+  return null;
+}
+/* Rechteck, in das ein Klick bei q ein neues setzt. Wer auf ein inneres klickt, meint das umgebende */
+function einsatzZiel(D, q) {
+  const h = formAn(D, q); if (!h || h.art !== 'r') return null; const p = form(D, h.in), innen = kinder(D, h.id).length;
+  if (!innen && p && reihung(D, p)) return p; if (innen) return reihung(D, h) ? h : null; return GROSS(h) || h.b < 40 || h.h < 20 ? null : h;
+}
+function setzeEin(D, p, f, q, mass) {
+  f.in = p.id; const o = reihung(D, p);
+  if (!o) { // das erste: ringsum etwas Rand, bei beschriftetem Rechteck in der rechten Hälfte
+    const m = Math.min(10, Math.round(p.h / 6)), l = p.text ? p.b / 2 : m; Object.assign(f, { x: p.x + l, y: p.y + m, b: p.b - l - m, h: p.h - 2 * m }); D.formen.push(f); if (p.text) passeAn(D, p, mass); return;
+  }
+  const { quer, l } = o, n = l.length, [x, b, y, h] = quer ? ['x', 'b', 'y', 'h'] : ['y', 'h', 'x', 'b'], a = l[0], z = l[n - 1], ende = z[x] + z[b];
+  const schnitt = n > 1 ? (ende - a[x] - l.reduce((s, g) => s + g[b], 0)) / (n - 1) : 0, g = schnitt < 6 ? 0 : Math.round(schnitt / 5) * 5;
+  const vorn = a[x] - p[x], hinten = p[x] + p[b] - ende, m = Math.max(0, Math.min(vorn, hinten, 10)), genug = quer ? 40 : 25;
+  f[y] = z[y]; f[h] = z[h];
+  /* freier Platz daneben, auf der angeklickten Seite zuerst */
+  if (!p.text) for (const seite of q[x] < a[x] ? ['v', 'h'] : ['h', 'v']) {
+    const platz = (seite === 'v' ? vorn : hinten) - m - g; if (platz < genug) continue; f[b] = platz; f[x] = seite === 'v' ? p[x] + m : ende + g; D.formen.push(f); return;
+  }
+  if (!quer) { f[b] = z[b]; wachse(D, p, 0, z[b] + g); f[x] = ende + g; D.formen.push(f); return; }
+  /* sonst rücken alle zusammen; wird es enger als 60 je Rechteck, wächst das äußere */
+  const alt = l.map(c => c.b), von = a.x, weit = ende - von, neu = Math.max(weit, 60 * (n + 1) + g * n), nutz = neu - g * n, je = nutz * n / (n + 1) / alt.reduce((s, w) => s + w, 0);
+  wachse(D, p, neu - weit, 0); let ort = von; l.forEach((c, i) => { setzeRechteck(D, c, ort, c.y, alt[i] * je, c.h); ort += alt[i] * je + g; });
+  f.x = ort; f.b = von + neu - ort; D.formen.push(f); for (const c of l) if (c.text) passeAn(D, c, mass);
+}
+
+/* ---------- Ausgabe ---------- */
+const xml = t => String(t).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), z1 = n => +n.toFixed(2);
+function textSvg(l, x, y, gr, farbe, mehr = '') { const o = y - (l.length - 1) * gr * .6 + gr * .35; return l.map((t, i) => `<text x="${z1(x)}" y="${z1(o + i * gr * 1.2)}" font-family="Arial,Helvetica,sans-serif" font-size="${gr}" text-anchor="middle" fill="${farbe}"${mehr}>${xml(t)}</text>`).join(''); }
+function spitzeSvg(von, zu, farbe) { const w = Math.atan2(zu.y - von.y, zu.x - von.x), e = (a, r) => `${z1(zu.x - r * Math.cos(w + a))} ${z1(zu.y - r * Math.sin(w + a))}`; return `<path d="M${z1(zu.x)} ${z1(zu.y)}L${e(.4, 13)}L${e(-.4, 13)}Z" fill="${farbe}"/>`; }
+const strichSvg = o => o.strich ? ' stroke-dasharray="7 5"' : '';
+function formSvg(D, f, mass) {
+  const m = mitte(f), a = `fill="${f.fuell}" stroke="${f.linie}" stroke-width="2"${strichSvg(f)}`;
+  const l = f.text ? zeilen(f.text, textBreite(D, f), f.gr, mass) : [], w = mitte(textFeld(D, f));
+  return (f.art === 'r' ? `<rect x="${z1(f.x)}" y="${z1(f.y)}" width="${z1(f.b)}" height="${z1(f.h)}" ${a}/>` : f.art === 'k' ? `<circle cx="${z1(m.x)}" cy="${z1(m.y)}" r="${z1(f.b / 2)}" ${a}/>` : '') + textSvg(l, w.x, w.y, f.gr, f.art === 't' ? f.linie : SCHWARZ);
+}
+function linieSvg(D, l) {
+  const p = punkte(D, l), k = p.map(q => ({ ...q })), kuerze = (i, j) => { const n = Math.hypot(p[j].x - p[i].x, p[j].y - p[i].y); if (n > 9) { k[i].x += (p[j].x - p[i].x) / n * 9; k[i].y += (p[j].y - p[i].y) / n * 9; } }; // Linie endet in der Spitze
+  if (l.spitze) kuerze(p.length - 1, p.length - 2); if (l.spitze === 'be') kuerze(0, 1); const m = textOrt(l, p), h = wegPunkt(p), z = l.nr ? nrOrt(l, p) : null;
+  return `<path d="M${k.map(q => z1(q.x) + ' ' + z1(q.y)).join('L')}" fill="none" stroke="${l.linie}" stroke-width="2" stroke-linejoin="round"${strichSvg(l)}/>` + (l.spitze ? spitzeSvg(p.at(-2), p.at(-1), l.linie) : '') + (l.spitze === 'be' ? spitzeSvg(p[1], p[0], l.linie) : '') + (l.punkt ? `<circle cx="${z1(p[0].x)}" cy="${z1(p[0].y)}" r="4.5" fill="${l.linie}"/>` : '') + (l.text ? textSvg(l.text.split('\n'), m.x, m.y, l.gr, l.linie, ' stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke"') : '')
+    + (l.kreuz ? `<path d="M${z1(h.x - 9)} ${z1(h.y - 9)}l18 18m0 -18l-18 18" fill="none" stroke="#c62828" stroke-width="3" stroke-linecap="round"/>` : '') + (z ? `<circle cx="${z1(z.x)}" cy="${z1(z.y)}" r="11" fill="#ffffff" stroke="${l.linie}" stroke-width="2"/>` + textSvg([String(l.nr)], z.x, z.y, 14, SCHWARZ) : '');
+}
+const inhalt = (D, mass) => reihenfolge(D).map(f => formSvg(D, f, mass)).join('') + D.linien.map(l => linieSvg(D, l)).join('');
+function grenzen(D, mass) {
+  const p = [...D.formen.flatMap(f => { const w = 0; return [{ x: f.x - w, y: f.y }, { x: f.x + f.b + w, y: f.y + f.h }]; }), ...D.linien.flatMap(l => { const q = punkte(D, l), m = textOrt(l, q), z = l.nr ? nrOrt(l, q) : m, w = l.text ? Math.max(...l.text.split('\n').map(t => mass(t, l.gr))) / 2 : 0; return [...q, ...(l.nr ? [{ x: z.x - 12, y: z.y - 12 }, { x: z.x + 12, y: z.y + 12 }] : []), { x: m.x - w, y: m.y - l.gr * .6 }, { x: m.x + w, y: m.y + l.gr * .6 }]; })];
+  if (!p.length) return { x: 0, y: 0, b: 100, h: 60 }; const x = Math.min(...p.map(q => q.x)) - 10, y = Math.min(...p.map(q => q.y)) - 10; return { x, y, b: Math.max(...p.map(q => q.x)) + 10 - x, h: Math.max(...p.map(q => q.y)) + 10 - y };
+}
+/* Die Zeichnung steckt zusätzlich als Daten in der SVG-Datei, damit man sie wieder öffnen kann */
+function alsSvg(D, mass) { const g = grenzen(D, mass); return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${[g.x, g.y, g.b, g.h].map(z1).join(' ')}" width="${Math.ceil(g.b)}" height="${Math.ceil(g.h)}"><metadata id="dastrudraw">${xml(JSON.stringify({ version: 1, ...D }))}</metadata>${inhalt(D, mass)}</svg>`; }
+function ausSvg(t) {
+  const m = /<metadata id="dastrudraw">([\s\S]*?)<\/metadata>/.exec(t), fehl = 'Diese Datei wurde nicht mit DaStruDraw gespeichert.'; if (!m) throw new Error(fehl);
+  let d; try { d = JSON.parse(m[1].replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&')); } catch { throw new Error(fehl); } return pruefe(d);
+}
+function pruefe(d) { // nur Bekanntes übernehmen, alles andere verwerfen
+  if (!Array.isArray(d?.formen) || !Array.isArray(d.linien)) throw new Error('Die Datei ist beschädigt.');
+  const zahl = (n, u = -1e5, o = 1e5) => { if (!Number.isFinite(n)) throw new Error('Die Datei ist beschädigt.'); return Math.max(u, Math.min(o, n)); }, farbe = (c, e) => /^(#[0-9a-f]{6}|none)$/i.test(c) ? c : e, id = i => String(i), stil = o => ({ text: String(o.text ?? ''), gr: zahl(o.gr ?? GR, 6, 80), linie: farbe(o.linie, SCHWARZ), strich: !!o.strich });
+  const formen = d.formen.map(f => ({ id: id(f.id), art: ['r', 'k', 't'].includes(f.art) ? f.art : 'r', x: zahl(f.x), y: zahl(f.y), b: zahl(f.b, 1), h: zahl(f.h, 1), ...stil(f), fuell: farbe(f.fuell, '#ffffff'), in: null })), da = new Set(formen.map(f => f.id)); if (da.size !== formen.length) throw new Error('Die Datei ist beschädigt.');
+  const ende = e => e?.f !== undefined ? { f: id(e.f) } : { x: zahl(e?.x), y: zahl(e?.y) }, D = { formen, linien: d.linien.map(l => ({ id: id(l.id), von: ende(l.von), nach: ende(l.nach), knicke: (Array.isArray(l.knicke) ? l.knicke : []).map(k => ({ x: zahl(k.x), y: zahl(k.y) })), spitze: ['', 'e', 'be'].includes(l.spitze) ? l.spitze : '', punkt: !!l.punkt, ...stil(l), ...(l.nr ? { nr: Math.round(zahl(l.nr, 1, 99)) } : {}), ...(l.kreuz ? { kreuz: true } : {}), ...(l.ort ? { ort: zahl(l.ort, .05, .95) } : {}) })).filter(l => [l.von, l.nach].every(e => e.f === undefined || da.has(e.f))) };
+  d.formen.forEach((f, i) => { const p = f.in == null ? null : id(f.in); if (p !== null && da.has(p) && !familie(D, formen[i].id).includes(p)) formen[i].in = p; });
+  d.formen.forEach((f, i) => { const p = f.an == null ? null : id(f.an); if (p !== null && da.has(p) && !familie(D, formen[i].id).includes(p)) formen[i].an = p; }); return D;
+}
+
+/* ---------- Einrasten: Kanten und Mitten an anderen Formen ausrichten ----------
+   werte: Stellen der bewegten Form; liefert Verschiebung und Hilfslinie */
+function raste(werte, ziele, nah) { let best = null; for (const w of werte) for (const z of ziele) { const d = z - w; if (Math.abs(d) <= nah && (!best || Math.abs(d) < Math.abs(best.d) - .01)) best = { d, z }; } return best; }
+const stellen = (f, a, l) => [f[a], f[a] + f[l] / 2, f[a] + f[l]];
+</script>
+<script id="vorlagen-kern">
+'use strict';
+/* ---------- Vorlagen: erzeugen aus Werten eine fertige Zeichnung ----------
+   Jede Vorlage bekommt (o, mass) und liefert { formen, linien } mit gewöhnlichen Formen, die sich danach frei ändern lassen.
+   Gemeinsame Angaben: o.werte (Liste von Texten), o.namen (Beschriftungen zeigen), o.op ('' | 'ein' | 'aus'), o.neu (neuer Wert), o.pos (ab 1) */
+const NEU = '#1f6fb2', WEG = '#7c8899', TIEF = n => String(n).replace(/\d/g, z => '₀₁₂₃₄₅₆₇₈₉'[z]);
+function bauer(mass) {
+  const Q = leer(); let n = 0; const id = () => 'v' + ++n;
+  const f = (art, x, y, b, h, text = '', mehr = {}) => { const o = { id: id(), art, x, y, b, h, text, gr: 16, linie: SCHWARZ, fuell: '#ffffff', strich: false, in: null, ...mehr }; Q.formen.push(o); return o; };
+  /* freier Text, Mitte bei (x, y); an: Form, mit der er wandert */
+  const text = (t, x, y, an, mehr = {}) => { const gr = mehr.gr ?? 14, z = t.split('\n'), b = Math.max(20, ...z.map(s => mass(s, gr) + 8)), h = z.length * gr * 1.2 + 6; return f('t', x - b / 2, y - h / 2, b, h, t, { gr, ...(an ? { an: an.id } : {}), ...mehr }); };
+  const nummer = (k, x, y, an) => f('k', x - 11, y - 11, 22, 22, String(k), { gr: 14, linie: NEU, an: an.id });
+  const linie = (von, nach, mehr = {}) => { const e = p => p.id ? { f: p.id } : { x: p.x, y: p.y }, l = { id: id(), von: e(von), nach: e(nach), knicke: [], spitze: 'e', punkt: false, strich: false, linie: SCHWARZ, text: '', gr: 16, ...mehr }; if (!l.kreuz) delete l.kreuz; Q.linien.push(l); return l; };
+  return { Q, f, text, nummer, linie };
+}
+/* gemeinsame Feldgröße, damit alle Felder gleich aussehen */
+function feldmass(werte, mass, klein, gross, hoch) {
+  const wort = Math.max(0, ...werte.flatMap(t => t.split(/\s+/)).map(w => mass(w, 16))), b = Math.ceil(Math.max(klein, wort + 14, Math.min(gross, Math.max(0, ...werte.map(t => mass(t, 16))) + 24)));
+  return { b, h: Math.ceil(Math.max(hoch, ...werte.map(t => zeilen(t, b - 12, 16, mass).length * 19.2 + 10))) };
+}
+
+function vorlageArray(o, mass) {
+  const { Q, f, text } = bauer(mass), { b, h } = feldmass(o.werte, mass, 60, 160, 50), n = o.werte.length, a = f('r', 0, 0, b * n, h);
+  o.werte.forEach((t, i) => { const z = f('r', i * b, 0, b, h, t, { in: a.id }); if (o.namen) text(String(i), i * b + b / 2, h + 16, z); });
+  if (o.namen) text('Index', -34, h + 16, a); return Q;
+}
+
+function vorlageListe(o, mass) {
+  const { Q, f, text, nummer, linie } = bauer(mass), n = o.werte.length, op = o.op, ZB = 74, LUECKE = 64;
+  const { b, h } = feldmass([...o.werte, ...(op === 'ein' ? [o.neu] : [])], mass, 90, 170, 52), W = b + ZB, pro = op ? Infinity : Math.max(1, o.pro ?? 4), anker = o.anker !== false || !!op, y0 = anker ? 104 : 0;
+  const pos = Math.max(1, Math.min(op === 'ein' ? n + 1 : n, o.pos ?? 1)), blau = { linie: NEU };
+  const knoten = (x, y, t, ende, name, stil = {}, nx = W / 2) => { const a = f('r', x, y, W, h, '', stil); f('r', x, y, b, h, t, { in: a.id, ...stil }); const z = f('r', x + b, y, ZB, h, ende ? 'Zeiger\n(NULL)' : 'Zeiger', { gr: 14, in: a.id, ...stil }); if (o.namen) text(name, x + nx, y + h + 15, a, stil.linie ? { linie: stil.linie } : {}); return { a, z, x, y, m: x + W / 2 }; };
+  const amEnde = i => i === n - 1 && !(op === 'ein' && pos === n + 1) || op === 'aus' && pos === n && i === n - 2;
+  const K = o.werte.map((t, i) => { const spalte = pro === Infinity ? i : i % pro, zeile = pro === Infinity ? 0 : Math.floor(i / pro); return knoten(spalte * (W + LUECKE), y0 + zeile * (h + 76), t, amEnde(i), `${i ? 'Knoten' : 'Listenkopf'} K${TIEF(i + 1)}`, op === 'aus' && i === pos - 1 ? { strich: true, linie: WEG } : {}, op === 'ein' && i === pos - 2 && pos <= n ? b / 2 : W / 2); }); // Name unter die Daten, wenn am Zeiger ein Pfeil nach unten geht
+  const letzterWeg = op === 'aus' && n === 1, A = anker ? f('r', b / 2 - 45, 0, 90, 44, letzterWeg ? 'Anker\n(NULL)' : 'Anker', { gr: letzterWeg ? 14 : 16 }) : null;
+  if (A) linie(A, K[0].a, { punkt: true, kreuz: !!op && pos === 1 });
+  for (let i = 0; i + 1 < n; i++) {
+    const v = K[i], w = K[i + 1], l = linie(v.z, w.a, { punkt: true, kreuz: op === 'ein' && pos === i + 2 || op === 'aus' && pos === i + 2 });
+    if (w.y > v.y) { const re = v.x + W + 24, m = v.y + h + 44; l.knicke = [{ x: re, y: v.y + h / 2 }, { x: re, y: m }, { x: w.x - 28, y: m }, { x: w.x - 28, y: w.y + h / 2 }]; }
+  }
+  if (op === 'ein') {
+    const amSchluss = pos === n + 1, erster = pos === 1, x = amSchluss ? n * (W + LUECKE) : K[pos - 1].x - LUECKE / 2 - W / 2, N = knoten(x, amSchluss ? y0 : y0 + h + 92, o.neu, amSchluss, 'neuer Knoten', blau);
+    nummer(1, amSchluss ? N.x + 11 : N.x - 20, amSchluss ? N.y - 20 : N.y + h / 2, N.a);
+    if (amSchluss) nummer(2, N.x + b + ZB / 2, N.y - 20, N.a); else linie(N.z, K[pos - 1].a, { punkt: true, nr: 2, ...blau });
+    if (erster) linie(A, N.a, { punkt: true, nr: 3, ...blau, knicke: [{ x: N.m, y: 22 }] }); else linie(K[pos - 2].z, N.a, { punkt: true, nr: 3, ...blau });
+  }
+  if (op === 'aus') {
+    if (letzterWeg) nummer(1, A.x + 112, 22, A);
+    else if (pos === 1) linie(A, K[1].a, { punkt: true, nr: 1, ...blau, knicke: [{ x: K[1].m, y: 22 }] });
+    else if (pos === n) nummer(1, K[n - 2].x + b + ZB / 2, y0 - 20, K[n - 2].a);
+    else linie(K[pos - 2].z, K[pos].a, { punkt: true, nr: 1, ...blau, knicke: [{ x: K[pos - 2].x + b + ZB / 2, y: y0 - 34 }, { x: K[pos].m, y: y0 - 34 }] });
+  }
+  return Q;
+}
+
+function vorlageStapel(o, mass) { // zuerst eingegeben liegt unten
+  const { Q, f, text, linie } = bauer(mass), alle = [...o.werte, ...(o.op === 'ein' ? [o.neu] : [])], { b, h } = feldmass(alle, mass, 110, 200, 38), H = h + 6, drin = o.op === 'aus' ? o.werte.slice(0, -1) : o.werte, oben = -Math.max(1, o.werte.length + (o.op === 'ein' ? 1 : 0)) * H - 14;
+  linie({ x: -8, y: oben }, { x: b + 8, y: oben }, { spitze: '', knicke: [{ x: -8, y: 0 }, { x: b + 8, y: 0 }] });
+  drin.forEach((t, i) => f('r', 0, -(i + 1) * H, b, h, t)); if (o.namen) text('Stapel', b / 2, 20);
+  if (o.op) {
+    const y = oben - 30 - h, blau = { linie: NEU }, E = f('r', b + 60, y, b, h, o.op === 'ein' ? o.neu : o.werte.at(-1), blau), knicke = [{ x: b / 2, y: y + h / 2 }], frei = { x: b / 2, y: -drin.length * H - 8 };
+    if (o.op === 'ein') linie(E, frei, { knicke, ...blau }); else linie(frei, E, { knicke, ...blau });
+    if (o.namen) text(o.op === 'ein' ? `PUSH("${o.neu}")` : 'POP()', b + 60 + b / 2, y + h + 15, E, blau);
+  }
+  return Q;
+}
+
+function vorlageSchlange(o, mass) { // zuerst eingegeben steht rechts, also vorne
+  const { Q, f, text, linie } = bauer(mass), alle = [...o.werte, ...(o.op === 'ein' ? [o.neu] : [])], { b, h } = feldmass(alle, mass, 70, 160, 56), B = b + 8, drin = o.op === 'aus' ? o.werte.slice(1) : o.werte, n = Math.max(1, drin.length), breit = n * B - 8, blau = { linie: NEU };
+  drin.forEach((t, i) => f('r', (n - 1 - i) * B, 0, b, h, t)); linie({ x: -10, y: h + 12 }, { x: breit + 14, y: h + 12 });
+  if (o.namen) { if (n > 1) text('hinten', b / 2, h + 30); text('vorne', breit - b / 2, h + 30); }
+  if (o.op) {
+    const E = f('r', o.op === 'ein' ? -b - 90 : breit + 90, 0, b, h, o.op === 'ein' ? o.neu : o.werte[0], blau); if (o.op === 'ein') linie(E, { x: -14, y: h / 2 }, blau); else linie({ x: breit + 14, y: h / 2 }, E, blau);
+    if (o.namen) text(o.op === 'ein' ? `ENQUEUE("${o.neu}")` : 'DEQUEUE()', E.x + b / 2, -16, E, blau);
+  }
+  return Q;
+}
+
+/* Zahlen nach Größe, alles andere alphabetisch */
+function vergleiche(a, b) { const z = t => /^[-+]?\d+([.,]\d+)?$/.test(t) ? +t.replace(',', '.') : NaN, x = z(a), y = z(b); return Number.isNaN(x) || Number.isNaN(y) ? a.localeCompare(b, 'de') : x - y; }
+/* sortiert: der Reihe nach als Suchbaum einfügen; sonst Ebene für Ebene, leere Felder bleiben frei */
+function baumAus(werte, sortiert) {
+  const hinweise = []; let w = null;
+  if (sortiert) for (const t of werte.map(s => s.trim()).filter(Boolean)) {
+    const neu = { t, l: null, r: null }; if (!w) { w = neu; continue; }
+    for (let k = w; ;) { const v = vergleiche(t, k.t); if (!v) { hinweise.push(`„${t}“ kommt doppelt vor und steht nur einmal im Baum.`); break; } const s = v < 0 ? 'l' : 'r'; if (!k[s]) { k[s] = neu; break; } k = k[s]; }
+  } else {
+    const k = werte.map(s => s.trim() ? { t: s.trim(), l: null, r: null } : null); w = k[0] ?? null;
+    k.forEach((e, i) => { if (!e || !i) return; const p = k[(i - 1) >> 1]; if (p) p[i % 2 ? 'l' : 'r'] = e; else { hinweise.push(`„${e.t}“ hängt in der Luft: Das Feld darüber ist leer.`); k[i] = null; } });
+  }
+  return { w, hinweise };
+}
+const kreisMass = (werte, mass) => { const d = 46; return Math.max(d, ...werte.map(t => { const g = { art: 'k', x: 0, y: 0, b: d, h: d, text: t, gr: 16, in: null }; passeAn({ formen: [g], linien: [] }, g, mass); return Math.ceil(g.b); })); };
+function vorlageBaum(o, mass) {
+  const { Q, f, text, linie } = bauer(mass), { w, hinweise } = baumAus(o.werte, o.sortiert !== false), d = kreisMass(o.werte, mass), dx = d * .72, dy = d + 38; let x = 0, tiefe = 0;
+  const lege = (k, e) => { tiefe = Math.max(tiefe, e + 1); if (k.l) lege(k.l, e + 1); k.f = f('k', x++ * dx, e * dy, d, d, k.t); if (k.r) lege(k.r, e + 1); }, verbinde = k => { for (const c of [k.l, k.r]) if (c) { linie(k.f, c.f, { spitze: '' }); verbinde(c); } };
+  if (w) { lege(w, 0); verbinde(w); if (o.namen) for (let e = 0; e < tiefe; e++) text(`Höhe ${e + 1}`, -58, e * dy + d / 2, null, { gr: 16 }); }
+  Q.hinweise = hinweise; return Q;
+}
+
+/* "A-B 5, B->C" → [{ a, b, art: '-' | '>' | '<>', wert }]; Namen müssen in der Liste stehen */
+function leseKanten(t, namen) {
+  const kanten = [], hinweise = [], klein = s => s.trim().toLowerCase(), finde = s => namen.findIndex(n => n.trim() && klein(n) === klein(s));
+  const teile = t.split(/[;\n]|,(?=[^,;\n]*[-–—→←↔<>])/).map(s => s.replace(/,\s*$/, '').trim()).filter(Boolean), sorten = namen.map((n, i) => [n.trim(), i]).filter(([n]) => n).sort((a, b) => b[0].length - a[0].length);
+  for (const s of teile) {
+    let k = null;
+    for (const m of s.matchAll(/<-+>|-+>|<-+|[-–—→←↔<>]/g)) {
+      const a = finde(s.slice(0, m.index)), rest = s.slice(m.index + m[0].length).trim(); if (a < 0) continue;
+      const z = sorten.find(([n]) => klein(rest).startsWith(n.toLowerCase()) && (rest.length === n.length || /[\s:=(]/.test(rest[n.length]))); if (!z || z[1] === a) continue;
+      const wert = rest.slice(z[0].length).replace(/^[\s:=(]+|[\s)]+$/g, ''), hin = /[>→↔]/.test(m[0]), her = /[<←↔]/.test(m[0]);
+      k = hin && her ? { a, b: z[1], art: '<>', wert } : her ? { a: z[1], b: a, art: '>', wert } : { a, b: z[1], art: hin ? '>' : '-', wert }; break;
+    }
+    if (!k) { hinweise.push(`„${s}“ verstehe ich nicht. Schreibe zum Beispiel ${namen[0] || 'A'}-${namen[1] || 'B'}.`); continue; }
+    const alt = kanten.find(e => e.a === k.a && e.b === k.b || e.a === k.b && e.b === k.a);
+    if (!alt) kanten.push(k); else if (alt.art === '>' && k.art === '>' && alt.a !== k.a) { if (alt.wert === k.wert) alt.art = '<>'; else if (!kanten.some(e => e !== alt && e.a === k.a && e.b === k.b)) kanten.push(k); } else if (alt.a === k.a || alt.art !== '>') { alt.wert = k.wert || alt.wert; }
+  }
+  return { kanten, hinweise };
+}
+/* Reihenfolge auf dem Kreis so tauschen, dass sich möglichst wenige Verbindungen kreuzen */
+function kreisfolge(n, kanten) {
+  const ort = [...Array(n).keys()], preis = () => { let s = 0; kanten.forEach((k, i) => { const [a, b] = [ort[k.a], ort[k.b]].sort((x, y) => x - y); s += Math.min(b - a, n - b + a) / 100; for (let j = 0; j < i; j++) { const c = ort[kanten[j].a], d = ort[kanten[j].b], in1 = c > a && c < b, in2 = d > a && d < b; if (in1 !== in2 && ![a, b].includes(c) && ![a, b].includes(d)) s++; } }); return s; };
+  let jetzt = preis(); for (let lauf = 0, besser = true; besser && lauf < 30; lauf++) { besser = false; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { [ort[i], ort[j]] = [ort[j], ort[i]]; const p = preis(); if (p < jetzt - 1e-9) { jetzt = p; besser = true; } else [ort[i], ort[j]] = [ort[j], ort[i]]; } }
+  return ort;
+}
+function vorlageGraph(o, mass) {
+  const { Q, f, linie } = bauer(mass), namen = o.werte.map(s => s.trim()), { kanten, hinweise } = leseKanten(o.kanten ?? '', namen), da = namen.map((t, i) => i).filter(i => namen[i]), n = da.length, nr = new Map(da.map((i, k) => [i, k])), d = kreisMass(namen, mass);
+  const ort = kreisfolge(n, kanten.map(k => ({ a: nr.get(k.a), b: nr.get(k.b) }))), r = n < 2 ? 0 : n === 2 ? d + 35 : Math.max(d * 1.7, (d + 56) / 2 / Math.sin(Math.PI / n)), start = n === 2 ? Math.PI : n === 4 ? -Math.PI * 3 / 4 : -Math.PI / 2;
+  const F = da.map((_, k) => { const w = start + ort[k] * 2 * Math.PI / Math.max(1, n); return f('k', Math.round(r * Math.cos(w)) - d / 2, Math.round(r * Math.sin(w)) - d / 2, d, d, namen[da[k]]); });
+  const L = kanten.map(k => { const a = F[nr.get(k.a)], b = F[nr.get(k.b)], l = linie(a, b, { spitze: { '-': '', '>': 'e', '<>': 'be' }[k.art], text: k.wert }); if (kanten.some(e => e !== k && e.a === k.b && e.b === k.a)) { const p = mitte(a), q = mitte(b), s = Math.hypot(q.x - p.x, q.y - p.y); l.knicke = [{ x: (p.x + q.x) / 2 - (q.y - p.y) / s * 20, y: (p.y + q.y) / 2 + (q.x - p.x) / s * 20 }]; } return l; });
+  /* Zahlen an Verbindungen so verschieben, dass sie weder aufeinander noch auf anderen Linien liegen */
+  const belegt = []; for (const l of L) if (l.text) {
+    const p = punkte(Q, l), guete = t => { const m = wegPunkt(p, t); return Math.min(...belegt.map(q => Math.hypot(q.x - m.x, q.y - m.y) / 30), ...L.filter(e => e !== l).map(e => { const q = punkte(Q, e); return Math.min(...q.slice(1).map((z, i) => abstand(m, q[i], z))) / 16; }), 1); };
+    const t = [.5, .4, .6, .35, .65, .3, .7, .25, .75].reduce((a, b) => guete(b) > guete(a) + .05 ? b : a); if (t !== .5) l.ort = t; belegt.push(wegPunkt(p, t));
+  }
+  Q.hinweise = hinweise; return Q;
+}
+const VORLAGEN = { liste: vorlageListe, array: vorlageArray, stapel: vorlageStapel, schlange: vorlageSchlange, baum: vorlageBaum, graph: vorlageGraph };
+</script>
+<script>
+'use strict';
+const $ = i => document.getElementById(i), stift = document.createElement('canvas').getContext('2d');
+const mass = (t, gr) => { stift.font = `${gr}px Arial, Helvetica, sans-serif`; return stift.measureText(t).width; };
+const neueId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8), klon = o => JSON.parse(JSON.stringify(o));
+const WERKZEUGE = {
+  wahl: ['Auswählen', '<path d="M6 3l12 10-5.500.8L15.500 20l-2.600 1.200-2.900-6.200L6 18.500z"/>', 'Anklicken wählt aus, Ziehen verschiebt, Doppelklick beschriftet. Nochmal anklicken wählt das innere Rechteck.'],
+  r: ['Rechteck', '<rect x="3" y="6" width="18" height="12"/>', 'Klicke für ein Rechteck oder ziehe es auf. Klickst du auf ein vorhandenes Rechteck, kommt das neue hinein.'],
+  k: ['Kreis', '<circle cx="12" cy="12" r="8.500"/>', 'Klicke für einen Kreis oder ziehe ihn auf.'],
+  t: ['Text', '<path d="M5 7V5h14v2M12 5v14M9 19h6"/>', 'Klicke an die Stelle, an der der Text stehen soll.'],
+  linie: ['Linie', '<path d="M4 20 20 4"/>', 'Ziehe von Form zu Form oder frei. Das Werkzeug bleibt aktiv, bis du „Auswählen“ anklickst oder Esc drückst.'],
+  pfeil: ['Pfeil', '<path d="M4 20 19 5M10 5h9v9"/>', 'Ziehe von Form zu Form oder frei. Das Werkzeug bleibt aktiv, bis du „Auswählen“ anklickst oder Esc drückst.'] };
+const FARBEN = [[SCHWARZ, 'Schwarz'], ['#c62828', 'Rot'], ['#1f6fb2', 'Blau'], ['#2e7d32', 'Grün']], FUELL = [['none', 'Ohne Füllung'], ['#ffffff', 'Weiß'], ['#dbe9f6', 'Hellblau'], ['#e2f0e0', 'Hellgrün'], ['#fff1c2', 'Hellgelb'], ['#fbe0dc', 'Hellrot'], ['#e4e6ea', 'Grau']];
+/* sessionStorage: übersteht Neuladen, verschwindet beim Schließen. So sieht die nächste Person am PC nichts. */
+let D = leer(); try { const t = sessionStorage.getItem('dastrudraw-vorlagen'); if (t) D = pruefe(JSON.parse(t)); } catch {}
+let wahl = [], werkzeug = 'wahl', V = { x: 0, y: 0, z: 1 }, tat = null, schreibt = null, hilfslinien = [], ablage = null, letzteKopie = null, offen = false;
+let stand = JSON.stringify(D); const zurueck = [], vor = [];
+
+/* ---------- Anzeige ---------- */
+const welt = e => { const r = $('blatt').getBoundingClientRect(); return { x: (e.clientX - r.left) / V.z + V.x, y: (e.clientY - r.top) / V.z + V.y }; };
+const linie = id => D.linien.find(l => l.id === id), teil = id => form(D, id) ?? linie(id);
+const griffe = () => { // Anfasser der Auswahl
+  if (wahl.length !== 1 || werkzeug !== 'wahl') return []; const f = form(D, wahl[0]), l = linie(wahl[0]);
+  if (f) return f.art === 't' ? [] : [0, 1, 2, 3].map(i => ({ art: 'ecke', i, x: f.x + (i % 2) * f.b, y: f.y + (i >> 1) * f.h }));
+  if (!l) return []; const p = punkte(D, l), g = p.slice(1).map((q, i) => ({ art: 'neu', i, x: (p[i].x + q.x) / 2, y: (p[i].y + q.y) / 2 }));
+  return [...g, ...l.knicke.map((k, i) => ({ art: 'knick', i, ...k })), { art: 'ende', i: 'von', ...p[0] }, { art: 'ende', i: 'nach', ...p.at(-1) }];
+};
+function zeichne() {
+  wahl = wahl.filter(teil); $('welt').setAttribute('transform', `scale(${V.z}) translate(${-V.x} ${-V.y})`); $('punkte').setAttribute('patternTransform', `scale(${V.z}) translate(${-V.x - 10} ${-V.y - 10})`);
+  const zeig = schreibt ? { ...D, formen: D.formen.map(f => f.id === schreibt.id ? { ...f, text: '' } : f), linien: D.linien.map(l => l.id === schreibt.id ? { ...l, text: '' } : l) } : D;
+  $('bild').innerHTML = inhalt(zeig, mass);
+  const d = 1 / V.z, auf = [], rahmen = (f, farbe = '#2f80b9', mehr = '') => f.art === 'k' ? `<circle cx="${f.x + f.b / 2}" cy="${f.y + f.h / 2}" r="${f.b / 2 + 3 * d}" fill="none" stroke="${farbe}" stroke-width="${2 * d}"${mehr}/>` : `<rect x="${f.x - 3 * d}" y="${f.y - 3 * d}" width="${f.b + 6 * d}" height="${f.h + 6 * d}" fill="none" stroke="${farbe}" stroke-width="${2 * d}"${mehr}/>`;
+  for (const id of wahl) { const f = form(D, id), l = linie(id); if (f) auf.push(rahmen(f)); else auf.push(`<path d="M${punkte(D, l).map(q => q.x + ' ' + q.y).join('L')}" fill="none" stroke="#2f80b9" stroke-opacity=".35" stroke-width="${8 * d}" stroke-linejoin="round"/>`); }
+  if (tat?.ziel) auf.push(rahmen(tat.ziel, '#e2772b', ` stroke-dasharray="${5 * d} ${3 * d}"`));
+  if (!tat || tat.art === 'griff') for (const g of griffe()) auf.push(g.art === 'neu' ? `<circle cx="${g.x}" cy="${g.y}" r="${4.5 * d}" fill="#fff" stroke="#2f80b9" stroke-width="${1.5 * d}" stroke-opacity=".7"/>` : `<rect x="${g.x - 5 * d}" y="${g.y - 5 * d}" width="${10 * d}" height="${10 * d}" rx="${2 * d}" fill="#2f80b9" stroke="#fff" stroke-width="${1.5 * d}"/>`);
+  for (const h of hilfslinien) auf.push(h.x !== undefined ? `<path d="M${h.x} ${V.y}v${5000 * d}" stroke="#e2772b" stroke-width="${d}"/>` : `<path d="M${V.x} ${h.y}h${5000 * d}" stroke="#e2772b" stroke-width="${d}"/>`);
+  if (tat?.f && tat.art === 'leiste') { const { x, y, b, h, art } = tat.f, stil = `fill="#fff" fill-opacity=".6" stroke="${SCHWARZ}" stroke-width="2" stroke-opacity=".6"`; auf.push(art === 'r' ? `<rect x="${x}" y="${y}" width="${b}" height="${h}" ${stil}/>` : art === 'k' ? `<circle cx="${x + b / 2}" cy="${y + h / 2}" r="${b / 2}" ${stil}/>` : `<text x="${x + b / 2}" y="${y + h / 2 + 7}" text-anchor="middle" font-size="${GR}" font-family="Arial,Helvetica,sans-serif" fill="${SCHWARZ}" fill-opacity=".6">Text</text>`); }
+  if (tat?.art === 'rahmen') { const r = tat.r; auf.push(`<rect x="${r.x}" y="${r.y}" width="${r.b}" height="${r.h}" fill="#2f80b9" fill-opacity=".1" stroke="#2f80b9" stroke-width="${d}"/>`); }
+  $('auf').innerHTML = auf.join('');
+  const nichts = !D.formen.length && !D.linien.length; $('leer').hidden = !nichts || !!tat || !!schreibt; for (const k of ['alssvg', 'alspng', 'kopieren', 'neu']) $(k).disabled = nichts; $('zurueck').disabled = !zurueck.length; $('vor').disabled = !vor.length;
+  $('blatt').classList.toggle('zeichnen', werkzeug !== 'wahl');
+}
+function setzeWerkzeug(w) { werkzeug = w; if (w !== 'wahl') wahl = []; for (const b of $('werkzeuge').children) b.setAttribute('aria-pressed', b.dataset.w === w); $('hilfe').textContent = WERKZEUGE[w][2]; zeigeEigen(); zeichne(); }
+function merke() { // nach jeder abgeschlossenen Änderung
+  const neu = JSON.stringify(D); if (neu !== stand) { zurueck.push(stand); if (zurueck.length > 200) zurueck.shift(); vor.length = 0; stand = neu; offen = true; sichere(); } zeigeEigen(); zeichne();
+}
+const sichere = () => { try { sessionStorage.setItem('dastrudraw-vorlagen', stand); } catch {} };
+function springe(von, nach) { if (!von.length) return; beendeText(); nach.push(stand); stand = von.pop(); D = JSON.parse(stand); offen = true; sichere(); zeigeEigen(); zeichne(); }
+
+/* Mit Rahmen oder Strg+A gewählt: von links nach rechts, damit beim Ausrichten klar ist, welche Form die erste ist */
+const vonLinks = l => [...l].sort((f, g) => f.x - g.x || f.y - g.y).map(f => f.id);
+
+/* ---------- Eigenschaften der Auswahl ---------- */
+function zeigeEigen() {
+  const e = $('eigen'), t = wahl.map(teil).filter(Boolean); e.hidden = !t.length || !!schreibt || werkzeug !== 'wahl'; if (e.hidden) return; e.replaceChildren();
+  const F = t.filter(o => o.art), L = t.filter(o => !o.art), gruppe = (name, ...k) => { const g = document.createElement('div'); g.className = 'gruppe'; g.setAttribute('role', 'group'); g.setAttribute('aria-label', name); if (name) { const s = document.createElement('span'); s.textContent = name; g.append(s); } g.append(...k); e.append(g); };
+  const knopf = (inhalt, titel, tun, an) => { const b = document.createElement('button'); b.innerHTML = inhalt; b.title = titel; b.setAttribute('aria-label', titel); if (an !== undefined) b.setAttribute('aria-pressed', an); b.onclick = tun; return b; };
+  const setze = (l, k, w) => () => { l.forEach(o => { o[k] = w; if (k === 'gr' && o.art) passeAn(D, o, mass); }); merke(); }, farbe = (l, k, [w, n]) => { const b = knopf(`<i style="background:${w === 'none' ? 'linear-gradient(135deg,#fff 46%,#c62828 46% 54%,#fff 54%)' : w}"></i>`, n, setze(l, k, w), l.every(o => o[k] === w)); b.classList.add('farbe'); return b; };
+  if (F.some(f => f.art !== 't')) gruppe('Füllung', ...FUELL.map(f => farbe(F.filter(o => o.art !== 't'), 'fuell', f)));
+  gruppe(t.every(o => o.art === 't') ? 'Farbe' : 'Linie', ...FARBEN.map(f => farbe(t, 'linie', f)), ...(t.some(o => o.art !== 't') ? [knopf('<svg viewBox="0 0 24 24"><path d="M2 12h20" stroke-dasharray="5 4"/></svg>', 'Gestrichelt', setze(t, 'strich', !t.every(o => o.strich)), t.every(o => o.strich))] : []));
+  if (L.length && !F.length) gruppe('Enden', ...[['', 'Ohne Spitze', 'M3 12h18'], ['e', 'Spitze am Ende', 'M3 12h18M15 6l6 6-6 6'], ['be', 'Spitzen an beiden Enden', 'M3 12h18M16 7l5 5-5 5M8 7l-5 5 5 5']].map(([w, n, d]) => knopf(`<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`, n, setze(L, 'spitze', w), L.every(o => o.spitze === w))), knopf('<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="3" fill="currentColor"/><path d="M5 12h17"/></svg>', 'Punkt am Anfang', setze(L, 'punkt', !L.every(o => o.punkt)), L.every(o => o.punkt)));
+  if (L.length && !F.length) vlinien(L, gruppe, knopf);
+  if (t.some(o => o.text)) gruppe('Schrift', ...[[14, 'Klein'], [GR, 'Mittel'], [28, 'Groß']].map(([w, n]) => knopf(`<b style="font-size:${Math.round(w * .75) + 2}px">A</b>`, n, setze(t, 'gr', w), t.every(o => o.gr === w))));
+  const n = aussen(D, wahl).length, richte = (art, titel, d) => { const b = knopf(`<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`, titel, () => { richteAus(D, wahl, art); wahl.forEach(i => form(D, i) && ordneEin(D, i)); merke(); }); if (art !== 'zeile' && art !== 'spalte') b.disabled = n < 3; return b; };
+  if (n > 1) gruppe('Ausrichten', richte('zeile', 'Auf die Höhe der zuerst gewählten Form setzen', 'M2 12h2M20 12h2M4 7h6v10H4zM14 9h6v6h-6zM10 12h4'), richte('spalte', 'Genau unter oder über die zuerst gewählte Form setzen', 'M12 2v2M12 20v2M7 4h10v6H7zM9 14h6v6H9zM12 10v4'), richte('waagrecht', 'Waagrecht gleichmäßig verteilen (ab 3 Formen)', 'M3 4v16M21 4v16M9 8h6v8H9z'), richte('senkrecht', 'Senkrecht gleichmäßig verteilen (ab 3 Formen)', 'M4 3h16M4 21h16M8 9h8v6H8z'));
+  const ziele = innenZiele(D, wahl), innen = (art, titel, d) => knopf(`<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`, titel, () => { ziele.forEach(p => ordneInnen(D, p, art, mass)); merke(); }), sperre = (b, art) => { b.disabled = !ziele.some(p => kannMitte(D, p, art)); if (b.disabled) b.title = 'Geht nicht: Daneben steht Text des äußeren Rechtecks'; return b; };
+  if (ziele.length) gruppe('Inneres', innen('rand', 'Inneres einpassen: ringsum gleicher Rand', 'M2 4h20v16H2zM6 8h7v8H6zM13 8h5v8h-5z'), sperre(innen('mitteX', 'Inneres waagrecht mittig', 'M2 4h20v16H2zM9 9h6v6H9zM2 12h4M18 12h4'), 'mitteX'), sperre(innen('mitteY', 'Inneres senkrecht mittig', 'M2 4h20v16H2zM9 9h6v6H9zM12 4v2M12 18v2'), 'mitteY'));
+  gruppe('', ...(t.length === 1 ? [knopf('Beschriften', 'Beschriften (Doppelklick oder einfach lostippen)', () => schreibe(t[0]))] : []), ...(F.length ? [knopf('Duplizieren', 'Duplizieren (Strg+D)', dupliziere)] : []), knopf('Löschen', 'Löschen (Entf)', entferne));
+}
+function dupliziere() { // nochmal duplizieren wiederholt den Abstand der letzten Kopie
+  const ids = wahl.filter(i => form(D, i)); if (!ids.length) return; const o = grenzen({ formen: ids.map(i => form(D, i)), linien: [] }, mass); let d = { x: 20, y: 20 };
+  if (letzteKopie && letzteKopie.ids.join() === ids.join()) { d = { x: o.x - letzteKopie.x, y: o.y - letzteKopie.y }; if (!d.x && !d.y) d = { x: 20, y: 20 }; }
+  wahl = kopiere(D, wahl, D, d.x, d.y, neueId); wahl.forEach(i => form(D, i) && ordneEin(D, i)); letzteKopie = { ids: wahl.filter(i => form(D, i)), x: o.x, y: o.y }; merke();
+}
+function entferne() { loesche(D, wahl); wahl = []; merke(); }
+
+/* ---------- Beschriften ---------- */
+function schreibe(o, anfang) {
+  beendeText(); schreibt = { id: o.id, neu: o.art === 't' && !o.text }; const e = $('eingabe'); e.hidden = false; e.value = anfang ?? o.text; platziere(); zeigeEigen(); zeichne(); e.focus(); if (anfang === undefined) e.select();
+}
+function platziere() {
+  const o = teil(schreibt.id), e = $('eingabe'), s = o.art ? textFeld(D, o) : null, m = s ? mitte(s) : textOrt(o, punkte(D, o)), z = V.z, b = Math.max(s ? s.b : 60, 60, ...e.value.split('\n').map(t => Math.min(mass(t, o.gr) + 24, o.art === 't' || !o.art ? 900 : 220))) * z;
+  e.style.fontSize = o.gr * z + 'px'; e.style.width = b + 'px'; e.style.height = '0'; const h = Math.max(e.scrollHeight + 4, o.gr * 1.2 * z + 12); e.style.height = h + 'px'; e.style.left = (m.x - V.x) * z - b / 2 + 'px'; e.style.top = (m.y - V.y) * z - h / 2 + 'px';
+}
+function beendeText(verwerfen) {
+  if (!schreibt) return; const { id, neu } = schreibt, o = teil(id), t = $('eingabe').value.replace(/[ \t]+$/gm, '').replace(/^\s*\n|\n\s*$/g, '').trim(); schreibt = null; $('eingabe').hidden = true;
+  if (o && !verwerfen) { o.text = t; if (o.art) passeAn(D, o, mass); } if (o?.art === 't' && !o.text) { loesche(D, [id]); wahl = []; } else if (o?.art === 't' && neu) ordneEin(D, id); merke();
+}
+$('eingabe').oninput = platziere; $('eingabe').onblur = () => beendeText();
+$('eingabe').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); beendeText(); } if (e.key === 'Escape') beendeText(true); };
+
+/* ---------- Maus, Stift und Finger ---------- */
+const neueForm = (art, q) => ({ id: neueId(), art, x: q.x, y: q.y, b: 1, h: 1, text: '', gr: GR, linie: SCHWARZ, fuell: '#ffffff', strich: false, in: null });
+const runde = w => Math.round(w / 5) * 5;
+function rasteOrt(q, ohne = new Set()) { // einzelner Punkt an Kanten und Mitten
+  const andere = D.formen.filter(f => !ohne.has(f.id) && f.art !== 't'), nah = 6 / V.z, x = raste([q.x], andere.flatMap(f => stellen(f, 'x', 'b')), nah), y = raste([q.y], andere.flatMap(f => stellen(f, 'y', 'h')), nah); hilfslinien = [...(x ? [{ x: x.z }] : []), ...(y ? [{ y: y.z }] : [])]; return { x: x ? x.z : runde(q.x), y: y ? y.z : runde(q.y) };
+}
+const NORMAL = { r: [140, 60], k: [60, 60], t: [40, 25] };
+const normaleForm = (art, q) => { const [b, h] = NORMAL[art]; return Object.assign(neueForm(art, q), { x: runde(q.x - b / 2), y: runde(q.y - h / 2), b, h }); };
+function setzeForm(art, q) { // Form in normaler Größe an die Stelle q, ein Rechteck auf einem Rechteck passend hinein
+  const f = normaleForm(art, q), p = art === 'r' ? einsatzZiel(D, q) : null; if (p) setzeEin(D, p, f, q, mass); else { D.formen.push(f); if (art !== 't') ordneEin(D, f.id, true); } fertigeForm(f);
+}
+function fertigeForm(f) { setzeWerkzeug('wahl'); wahl = [f.id]; if (f.art === 't') schreibe(f); else merke(); }
+/* Form aus der Leiste auf die Zeichenfläche ziehen */
+let ausLeiste = null, gezogen = false;
+function ziehbar(b, art) {
+  b.style.touchAction = 'none';
+  b.onpointerdown = e => { gezogen = false; if (e.button || !e.isPrimary) return; ausLeiste = { id: e.pointerId, x: e.clientX, y: e.clientY }; b.setPointerCapture(e.pointerId); };
+  b.onpointermove = e => {
+    if (ausLeiste?.id !== e.pointerId) return;
+    if (!gezogen) { if (Math.hypot(e.clientX - ausLeiste.x, e.clientY - ausLeiste.y) < 8) return; gezogen = true; beendeText(); setzeWerkzeug('wahl'); wahl = []; zeigeEigen(); tat = { art: 'leiste' }; }
+    if (tat?.art !== 'leiste') return; const r = $('blatt').getBoundingClientRect(), q = welt(e), drauf = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    Object.assign(tat, { q, f: drauf ? normaleForm(art, q) : null, ziel: drauf && art === 'r' ? einsatzZiel(D, q) : null }); zeichne();
+  };
+  b.onpointerup = b.onpointercancel = e => { if (ausLeiste?.id !== e.pointerId) return; ausLeiste = null; setTimeout(() => gezogen = false, 80); if (tat?.art !== 'leiste') return; const { f, q } = tat; tat = null; if (f && e.type === 'pointerup') setzeForm(art, q); else zeichne(); };
+}
+const finger = new Map(); let kneifen = null, tipp = null;
+$('blatt').onpointerdown = e => {
+  if (e.button > 1) return; const wasOffen = !!schreibt; beendeText(); $('blatt').setPointerCapture(e.pointerId); finger.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (finger.size === 2) { if (tat) { D = JSON.parse(stand); tat = null; hilfslinien = []; } kneifen = { ...V, ...lage() }; zeichne(); return; } if (finger.size > 2) return;
+  const q = welt(e), grob = e.pointerType === 'touch', d = 1 / V.z;
+  if (e.button === 1) { e.preventDefault(); tat = { art: 'schieben', cx: e.clientX, cy: e.clientY, vx: V.x, vy: V.y }; return; }
+  const basis = { q, cx: e.clientX, cy: e.clientY, weit: false, grob, nurText: wasOffen };
+  if (['r', 'k', 't'].includes(werkzeug)) { const o = rasteOrt(q); tat = { art: 'form', ...basis, o }; hilfslinien = []; return; }
+  if (werkzeug !== 'wahl') { const f = formAn(D, q), l = { id: neueId(), von: f ? { f: f.id } : rasteOrt(q), nach: { ...q }, knicke: [], spitze: werkzeug === 'pfeil' ? 'e' : '', punkt: false, strich: false, linie: SCHWARZ, text: '', gr: GR }; hilfslinien = []; tat = { art: 'linie', ...basis, l }; return; }
+  const g = griffe().map(g => ({ g, a: Math.hypot(g.x - q.x, g.y - q.y) - (g.art === 'neu' ? 0 : 3 * d) })).filter(o => o.a < (grob ? 20 : 9) * d).sort((a, b) => a.a - b.a)[0]?.g;
+  if (g) { const f = form(D, wahl[0]); tat = { art: 'griff', ...basis, g, fest: f && { x: f.x + (g.i % 2 ? 0 : f.b), y: f.y + (g.i >> 1 ? 0 : f.h) } }; return; }
+  const l = linieAn(D, q, (grob ? 12 : 6) * d), f = l ? null : formAn(D, q), k = f ? kette(D, f.id) : [], schon = l ? (wahl.includes(l.id) ? l.id : null) : k.findLast(i => wahl.includes(i)), treffer = schon ?? l?.id ?? k[0];
+  if (!treffer) { if (!e.shiftKey) wahl = []; tat = { art: 'rahmen', ...basis, alt: [...wahl], r: { x: q.x, y: q.y, b: 0, h: 0 } }; zeigeEigen(); zeichne(); return; }
+  const tiefer = !e.shiftKey && schon && wahl.length === 1 ? k[k.indexOf(schon) + 1] : null; if (!schon) wahl = e.shiftKey ? [...wahl, treffer] : [treffer];
+  tat = { art: 'zug', ...basis, tiefer, ab: schon && e.shiftKey ? schon : null, einzeln: schon && !e.shiftKey && wahl.length > 1 ? treffer : null, dx: 0, dy: 0, start: klon(D) }; zeigeEigen(); zeichne();
+};
+$('blatt').onpointermove = e => {
+  if (!finger.has(e.pointerId)) return; finger.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (kneifen) { if (finger.size === 2) { const n = lage(), z = Math.max(.2, Math.min(4, kneifen.z * n.w / kneifen.w)), r = $('blatt').getBoundingClientRect(); V = { z, x: kneifen.x + (kneifen.mx - r.left) / kneifen.z - (n.mx - r.left) / z, y: kneifen.y + (kneifen.my - r.top) / kneifen.z - (n.my - r.top) / z }; zeichne(); } return; }
+  if (!tat) return; if (tat.art === 'schieben') { V.x = tat.vx - (e.clientX - tat.cx) / V.z; V.y = tat.vy - (e.clientY - tat.cy) / V.z; zeichne(); return; }
+  if (!tat.weit && Math.hypot(e.clientX - tat.cx, e.clientY - tat.cy) < (tat.grob ? 8 : 4)) return; tat.weit = true; const q = welt(e); hilfslinien = [];
+  if (tat.art === 'form') {
+    if (werkzeug === 't') return; if (!tat.f) { tat.f = neueForm(werkzeug, tat.o); D.formen.push(tat.f); } const f = tat.f, o = tat.o, p = rasteOrt(q, new Set([f.id])); let b = p.x - o.x, h = p.y - o.y;
+    if (f.art === 'k') { const s = Math.max(Math.abs(b), Math.abs(h)); b = b < 0 ? -s : s; h = h < 0 ? -s : s; hilfslinien = []; } Object.assign(f, { x: Math.min(o.x, o.x + b), y: Math.min(o.y, o.y + h), b: Math.max(1, Math.abs(b)), h: Math.max(1, Math.abs(h)) });
+  } else if (tat.art === 'linie') {
+    if (!D.linien.includes(tat.l)) D.linien.push(tat.l); tat.ziel = zielForm(D, formAn(D, q), tat.l.von.f); tat.l.nach = tat.ziel && tat.ziel.id !== tat.l.von.f ? { f: tat.ziel.id } : gerade(tat.l, rasteOrt(q));
+  } else if (tat.art === 'rahmen') {
+    const r = tat.r = { x: Math.min(tat.q.x, q.x), y: Math.min(tat.q.y, q.y), b: Math.abs(q.x - tat.q.x), h: Math.abs(q.y - tat.q.y) }, drin = p => p.x >= r.x && p.x <= r.x + r.b && p.y >= r.y && p.y <= r.y + r.h;
+    wahl = [...new Set([...tat.alt, ...vonLinks(D.formen.filter(f => f.in === null && drin(f) && drin({ x: f.x + f.b, y: f.y + f.h }))), ...D.linien.filter(l => punkte(D, l).every(drin)).map(l => l.id)])];
+  } else if (tat.art === 'zug') {
+    D = klon(tat.start); let dx = q.x - tat.q.x, dy = q.y - tat.q.y; const F = wahl.map(i => form(D, i)).filter(Boolean);
+    if (F.length) {
+      const dabei = new Set(F.flatMap(f => familie(D, f.id))), x = Math.min(...F.map(f => f.x)), y = Math.min(...F.map(f => f.y)), u = { x, y, b: Math.max(...F.map(f => f.x + f.b)) - x, h: Math.max(...F.map(f => f.y + f.h)) - y }, andere = D.formen.filter(f => !dabei.has(f.id)), nah = 6 / V.z;
+      const rx = raste(stellen(u, 'x', 'b').map(w => w + dx), andere.flatMap(f => stellen(f, 'x', 'b')), nah), ry = raste(stellen(u, 'y', 'h').map(w => w + dy), andere.flatMap(f => stellen(f, 'y', 'h')), nah);
+      dx = rx ? dx + rx.d : runde(x + dx) - x; dy = ry ? dy + ry.d : runde(y + dy) - y; hilfslinien = [...(rx ? [{ x: rx.z }] : []), ...(ry ? [{ y: ry.z }] : [])];
+    } else { dx = runde(dx); dy = runde(dy); }
+    verschiebe(D, wahl, dx, dy); tat.dx = dx; tat.dy = dy;
+  } else if (tat.art === 'griff') {
+    const g = tat.g, f = form(D, wahl[0]), l = linie(wahl[0]);
+    if (g.art === 'ecke') { tat.start ??= klon(D); D = klon(tat.start); const f = form(D, wahl[0]), o = tat.fest, p = rasteOrt(q, new Set([f.id])); let b = p.x - o.x, h = p.y - o.y; if (f.art === 'k') { const s = Math.max(Math.abs(b), Math.abs(h)); b = b < 0 ? -s : s; h = h < 0 ? -s : s; hilfslinien = []; } const neu = [Math.min(o.x, o.x + b), Math.min(o.y, o.y + h), Math.max(10, Math.abs(b)), Math.max(10, Math.abs(h))]; if (e.shiftKey) [f.x, f.y, f.b, f.h] = neu; else aendereGroesse(D, f, ...neu); }
+    if (g.art === 'neu') { l.knicke.splice(g.i, 0, { ...q }); tat.g = { art: 'knick', i: g.i }; }
+    if (tat.g.art === 'knick') { // an Nachbarpunkten und Formen ausrichten, damit rechte Winkel leicht gelingen
+      const i = tat.g.i, ort = p => p.f !== undefined ? mitte(form(D, p.f)) : p, nb = [ort(l.knicke[i - 1] ?? l.von), ort(l.knicke[i + 1] ?? l.nach)], nah = 9 / V.z, x = raste([q.x], nb.map(p => p.x), nah), y = raste([q.y], nb.map(p => p.y), nah); l.knicke[i] = { x: x ? x.z : runde(q.x), y: y ? y.z : runde(q.y) }; hilfslinien = [...(x ? [{ x: x.z }] : []), ...(y ? [{ y: y.z }] : [])];
+    }
+    if (g.art === 'ende') { // am Ziel: anderes Rechteck = außen, im selben Rechteck lässt sich ein inneres wählen
+      const andere = l[g.i === 'von' ? 'nach' : 'von'], genau = formAn(D, q), z = zielForm(D, genau, andere.f); tat.vorher ??= l[g.i].f; tat.ziel = g.i === 'von' || z && tat.vorher !== undefined && kette(D, tat.vorher).includes(z.id) ? genau : z; l[g.i] = tat.ziel && tat.ziel.id !== andere.f ? { f: tat.ziel.id } : rasteOrt(q); }
+  }
+  zeichne();
+};
+function gerade(l, p) { // freie Linien waagrecht oder senkrecht einrasten
+  const a = l.von.f !== undefined ? mitte(form(D, l.von.f)) : l.von, nah = 8 / V.z; return { x: Math.abs(p.x - a.x) < nah ? a.x : p.x, y: Math.abs(p.y - a.y) < nah ? a.y : p.y };
+}
+const lage = () => { const [a, b] = [...finger.values()]; return { mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, w: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)) }; };
+function hebe(e) {
+  if (!finger.delete(e.pointerId)) return; if (kneifen) { if (!finger.size) kneifen = null; return; } const t = tat; tat = null; hilfslinien = []; if (!t) return;
+  if (e.type === 'pointercancel') { D = JSON.parse(stand); zeichne(); return; } const q = t.q;
+  if (t.art === 'form') {
+    const f = t.f; if (f && (f.b >= 8 || f.h >= 8)) { ordneEin(D, f.id, true); fertigeForm(f); return; }
+    if (f) D.formen = D.formen.filter(g => g !== f); setzeForm(werkzeug, q); return;
+  }
+  if (t.art === 'linie') {
+    const l = t.l; if (t.weit && t.ziel && t.ziel.id === l.von.f) { const f = t.ziel, m = mitte(f); if (Math.hypot(q.x - welt(e).x, q.y - welt(e).y) > 25) { l.nach = { f: f.id }; l.knicke = [{ x: m.x - f.b / 3, y: f.y - 35 }, { x: m.x + f.b / 3, y: f.y - 35 }]; } else D.linien = D.linien.filter(o => o !== l); }
+    if (!t.weit) D.linien = D.linien.filter(o => o !== l); merke(); return;
+  }
+  if (t.art === 'zug' && t.weit) { for (const i of wahl) if (form(D, i)) ordneEin(D, i); merke(); return; }
+  if (t.art === 'griff' && t.weit) { const f = form(D, wahl[0]), l = linie(wahl[0]); if (f) { for (const i of familie(D, f.id).reverse()) { const k = form(D, i); if (k.text && (k === f || k.art === 'r')) passeAn(D, k, mass); } ordneEin(D, f.id, true); } else if (t.g.art === 'knick') { const ort = p => p.f !== undefined ? mitte(form(D, p.f)) : p, i = t.g.i; if (abstand(l.knicke[i], ort(l.knicke[i - 1] ?? l.von), ort(l.knicke[i + 1] ?? l.nach)) < 3) l.knicke.splice(i, 1); } merke(); return; }
+  if (t.art === 'rahmen' && t.weit || t.art === 'schieben') { zeigeEigen(); zeichne(); return; }
+  /* nur angetippt: zweimal schnell = beschriften, sonst eine Ebene tiefer auswählen */
+  const jetzt = performance.now(), doppelt = tipp && jetzt - tipp.zeit < 400 && Math.hypot(e.clientX - tipp.x, e.clientY - tipp.y) < 12; tipp = doppelt ? null : { zeit: jetzt, x: e.clientX, y: e.clientY };
+  if (doppelt && !e.shiftKey) { const o = linieAn(D, q, (t.grob ? 12 : 6) / V.z) ?? formAn(D, q); if (o) { wahl = [o.id]; schreibe(o); return; } }
+  if (t.ab) wahl = wahl.filter(i => i !== t.ab); else if (t.einzeln) wahl = [t.einzeln]; else if (t.tiefer) wahl = [t.tiefer]; zeigeEigen(); zeichne();
+}
+$('blatt').onpointerup = hebe; $('blatt').onpointercancel = hebe;
+function zoome(f, cx, cy) { beendeText(); const r = $('blatt').getBoundingClientRect(), x = (cx ?? r.left + r.width / 2) - r.left, y = (cy ?? r.top + r.height / 2) - r.top, z = Math.max(.2, Math.min(4, V.z * f)); V = { z, x: V.x + x / V.z - x / z, y: V.y + y / V.z - y / z }; zeichne(); }
+$('flaeche').addEventListener('wheel', e => { e.preventDefault(); if (e.ctrlKey || e.metaKey) zoome(Math.exp(-e.deltaY * .002), e.clientX, e.clientY); else { beendeText(); V.x += (e.shiftKey ? e.deltaY : e.deltaX) / V.z; V.y += (e.shiftKey ? 0 : e.deltaY) / V.z; zeichne(); } }, { passive: false });
+$('groesser').onclick = () => zoome(1.25); $('kleiner').onclick = () => zoome(.8);
+$('alles').onclick = () => { beendeText(); if (!D.formen.length && !D.linien.length) V = { x: 0, y: 0, z: 1 }; else { const g = grenzen(D, mass), r = $('blatt').getBoundingClientRect(), z = Math.max(.2, Math.min(1.5, (r.width - 90) / g.b, (r.height - 90) / g.h)); V = { z, x: g.x - (r.width / z - g.b) / 2, y: g.y - (r.height / z - g.h) / 2 }; } zeichne(); };
+
+/* ---------- Schaltflächen auf Tablets ----------
+   Safari meldet nach dem Ziehen einer Form beim nächsten Antippen keinen Klick. Bleibt er nach Finger oder Stift aus, lösen wir ihn selbst aus. */
+let druck = null, ersatz = null;
+addEventListener('pointerdown', e => { const b = e.target.closest?.('button'); druck = b && e.pointerType !== 'mouse' && e.isPrimary ? { b, id: e.pointerId, x: e.clientX, y: e.clientY } : null; }, true);
+addEventListener('pointerup', e => {
+  const d = druck; druck = null; if (!d || d.id !== e.pointerId || d.b.disabled || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12 || gezogen) return;
+  ersatz = { b: d.b, uhr: setTimeout(() => { const zeit = performance.now(); d.b.click(); ersatz = { b: d.b, zeit }; }, 120) };
+}, true);
+addEventListener('pointercancel', () => druck = null, true);
+addEventListener('click', e => {
+  if (!e.isTrusted || !ersatz) return; const { uhr, zeit, b } = ersatz; ersatz = null; if (uhr) clearTimeout(uhr);
+  if (zeit && performance.now() - zeit < 600 && b.contains(e.target)) { e.stopPropagation(); e.preventDefault(); } // kam doch noch, nicht doppelt ausführen
+}, true);
+
+/* ---------- Tastatur ---------- */
+addEventListener('keydown', e => {
+  if (schreibt || document.querySelector('dialog[open]')) return; const s = e.ctrlKey || e.metaKey, k = e.key.toLowerCase(), aufKnopf = e.target.closest?.('button,a');
+  const tu = f => { e.preventDefault(); f(); };
+  if (s) { if (k === 'z') tu(() => e.shiftKey ? springe(vor, zurueck) : springe(zurueck, vor)); else if (k === 'y') tu(() => springe(vor, zurueck)); else if (k === 'd') tu(dupliziere); else if (k === 's') tu(() => $('alssvg').click()); else if (k === 'a') tu(() => { setzeWerkzeug('wahl'); wahl = [...vonLinks(D.formen.filter(f => f.in === null)), ...D.linien.map(l => l.id)]; zeigeEigen(); zeichne(); }); else if ((k === 'c' || k === 'x') && wahl.length) tu(() => { ablage = { D: klon(D), wahl: [...wahl], n: 0 }; if (k === 'x') entferne(); }); else if (k === 'v' && ablage) tu(() => { ablage.n++; setzeWerkzeug('wahl'); wahl = kopiere(ablage.D, ablage.wahl, D, 20 * ablage.n, 20 * ablage.n, neueId); wahl.forEach(i => form(D, i) && ordneEin(D, i)); merke(); }); return; }
+  if (k === 'escape') { if (tat) { D = JSON.parse(stand); tat = null; hilfslinien = []; } wahl = []; setzeWerkzeug('wahl'); return; }
+  if (!wahl.length || e.altKey) return;
+  if (k === 'delete' || k === 'backspace') tu(entferne);
+  else if (k.startsWith('arrow') ) tu(() => { const n = e.shiftKey ? 20 : 5; verschiebe(D, wahl, k === 'arrowleft' ? -n : k === 'arrowright' ? n : 0, k === 'arrowup' ? -n : k === 'arrowdown' ? n : 0); wahl.forEach(i => form(D, i) && ordneEin(D, i)); merke(); });
+  else if (wahl.length === 1 && !aufKnopf && (k === 'enter' || k === 'f2')) tu(() => schreibe(teil(wahl[0])));
+  else if (wahl.length === 1 && e.key.length === 1 && !(aufKnopf && e.key === ' ')) tu(() => schreibe(teil(wahl[0]), e.key));
+});
+
+/* ---------- Dateien und Zwischenablage ---------- */
+async function alsPng() {
+  const g = grenzen(D, mass), f = Math.min(3, 6000 / Math.max(g.b, g.h)), b = new Image(); b.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(alsSvg(D, mass).replace(/<metadata[\s\S]*?<\/metadata>/, '')); await b.decode();
+  const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = Math.ceil(g.b * f); c.height = Math.ceil(g.h * f); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(b, 0, 0, c.width, c.height); return new Promise((ja, nein) => c.toBlob(p => p ? ja(p) : nein(new Error('Bild')), 'image/png'));
+}
+async function gib(blob, endung) { // auf Tablets über das Teilen-Menü, sonst als Download
+  const n = new Date(), z = w => String(w).padStart(2, '0'), name = `Zeichnung_${n.getFullYear()}-${z(n.getMonth() + 1)}-${z(n.getDate())}_${z(n.getHours())}-${z(n.getMinutes())}.${endung}`, f = new File([blob], name, { type: blob.type }); offen = false;
+  if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+function melde(t) { const m = $('meldung'); m.hidden = false; m.textContent = t; clearTimeout(melde.uhr); melde.uhr = setTimeout(() => m.hidden = true, 6000); }
+$('alssvg').onclick = () => { beendeText(); gib(new Blob([alsSvg(D, mass)], { type: 'image/svg+xml' }), 'svg'); }; $('alspng').onclick = async () => { beendeText(); gib(await alsPng(), 'png'); };
+$('kopieren').onclick = async () => {
+  beendeText(); const b = $('kopieren'), sag = t => { b.textContent = t; clearTimeout(b.uhr); b.uhr = setTimeout(() => b.textContent = 'Bild kopieren', 2500); };
+  try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': alsPng() })]); offen = false; sag('Kopiert'); melde('Das Bild ist kopiert. Füge es zum Beispiel in Word mit Strg+V ein.'); } catch { sag('Geht nicht'); melde('Kopieren ist in diesem Browser nicht möglich. Speichere das Bild mit „PNG“ und füge die Datei ein.'); }
+};
+$('oeffnen').onclick = () => { beendeText(); $('datei').click(); };
+$('datei').onchange = async () => { const f = $('datei').files[0]; $('datei').value = ''; if (!f) return; try { D = ausSvg(await f.text()); wahl = []; setzeWerkzeug('wahl'); merke(); $('alles').click(); } catch (e) { melde(e.message); } };
+$('neu').onclick = () => { beendeText(); D = leer(); wahl = []; V = { x: 0, y: 0, z: 1 }; merke(); melde('Neue Zeichnung. Mit „Rückgängig“ holst du die alte zurück.'); };
+$('zurueck').onclick = () => springe(zurueck, vor); $('vor').onclick = () => springe(vor, zurueck);
+addEventListener('beforeunload', e => { beendeText(); if (offen && (D.formen.length || D.linien.length)) e.preventDefault(); });
+
+/* ---------- Start ---------- */
+if (location.protocol === 'file:') document.documentElement.classList.add('offline');
+if (navigator.standalone || matchMedia('(display-mode:standalone)').matches) document.documentElement.classList.add('vollbild');
+for (const [w, [name, bild, hilfe]] of Object.entries(WERKZEUGE)) { const b = document.createElement('button'); b.dataset.w = w; b.title = name; b.setAttribute('aria-label', name); b.innerHTML = `<svg viewBox="0 0 24 24">${bild}</svg><span>${name}</span>`; b.onclick = () => { if (gezogen) { gezogen = false; return; } beendeText(); setzeWerkzeug(w); }; if (NORMAL[w]) ziehbar(b, w); $('werkzeuge').append(b); }
+const wurzel = document.documentElement, thema = () => { const d = wurzel.classList.contains('dunkel'); $('thema').setAttribute('aria-checked', d); $('thema').title = `Oberfläche auf ${d ? 'hell' : 'dunkel'} umschalten`; }; $('thema').onclick = () => { const d = wurzel.classList.toggle('dunkel'); thema(); try { localStorage.setItem('dastrudraw-thema', d ? 'dunkel' : 'hell'); } catch {} }; thema();
+setzeWerkzeug('wahl'); if (D.formen.length || D.linien.length) $('alles').click();
+</script>
+<script>
+'use strict';
+/* ---------- Vorlagen: Fenster mit Vorschau ---------- */
+const VART = {
+  liste: { name: 'Liste', bild: '<path d="M2 9h14v10H2zM11 9v10M16 14h11M24 11l3 3-3 3M28 9h14v10H28zM37 9v10"/>', titel: 'Daten der Knoten', max: 16, op: ['Fertige Liste', 'Einfügen', 'Löschen'], namen: 'Knoten beschriften' },
+  array: { name: 'Array', bild: '<path d="M2 9h40v10H2zM12 9v10M22 9v10M32 9v10"/>', titel: 'Inhalt der Felder', max: 20, null: true, namen: 'Index anzeigen' },
+  stapel: { name: 'Stapel', bild: '<path d="M12 3v22h20V3M15 18h14v4H15zM15 11h14v4H15z"/>', titel: 'Elemente', max: 12, op: ['Fertiger Stapel', 'PUSH', 'POP'], namen: 'Beschriften' },
+  schlange: { name: 'Schlange', bild: '<path d="M4 5h8v13H4zM16 5h8v13h-8zM28 5h8v13h-8zM2 23h38M37 20l3 3-3 3"/>', titel: 'Elemente', max: 12, op: ['Fertige Schlange', 'ENQUEUE', 'DEQUEUE'], namen: 'Beschriften' },
+  baum: { name: 'Baum', bild: '<circle cx="22" cy="6" r="4"/><circle cx="11" cy="21" r="4"/><circle cx="33" cy="21" r="4"/><path d="M20 10l-7 8M24 10l7 8"/>', titel: 'Inhalt der Knoten', max: 31, namen: 'Höhen anzeigen' },
+  graph: { name: 'Graph', bild: '<circle cx="8" cy="7" r="4"/><circle cx="34" cy="7" r="4"/><circle cx="21" cy="22" r="4"/><path d="M12 7h18M11 10l7 9M31 10l-7 9"/>', titel: 'Namen der Knoten', max: 14 } };
+const VS = { art: 'liste',
+  liste: { werte: ['Anna', 'Ben', 'Cem'], namen: true, anker: true, pro: 4, op: '', neu: 'Neu', pos: 2 }, array: { werte: ['12', '7', '25', '3', '18'], namen: true }, stapel: { werte: ['A', 'B', 'C'], namen: true, op: '', neu: 'D' }, schlange: { werte: ['A', 'B', 'C'], namen: true, op: '', neu: 'D' },
+  baum: { werte: ['8', '3', '10', '1', '6', '14'], sortiert: true, namen: false }, graph: { werte: ['A', 'B', 'C', 'D', 'E'], kanten: 'A-B 3, B-C 2, B-D 1, C-E 4, D-E 1' } };
+const vjetzt = () => VORLAGEN[VS.art](VS[VS.art], mass), vel = (tag, mehr = {}, ...k) => { const e = Object.assign(document.createElement(tag), mehr); e.append(...k); return e; };
+const vzaehler = (name, wert, von, bis, tun) => { const z = (t, n, d) => { const b = vel('button', { type: 'button', textContent: t, disabled: wert + d < von || wert + d > bis, onclick: () => tun(wert + d) }); b.setAttribute('aria-label', `${name}: ${n}`); return b; }; return vel('div', { className: 'zaehler' }, z('−', 'einer weniger', -1), vel('output', { textContent: wert }), z('+', 'einer mehr', 1)); };
+function vschau() {
+  const Q = vjetzt(), g = grenzen(Q, mass), h = Q.hinweise ?? []; $('vbild').setAttribute('viewBox', `${g.x} ${g.y} ${Math.max(g.b, 260)} ${Math.max(g.h, 160)}`); $('vbild').innerHTML = inhalt(Q, mass); $('vhinweis').hidden = !h.length; $('vhinweis').textContent = h.slice(0, 2).join(' '); $('vein').disabled = !Q.formen.length;
+}
+function vfelder(fokus) {
+  const s = VS[VS.art], a = VART[VS.art], neu = f => { vfelder(f); vschau(); }, felder = $('vfelder'), hoehe = felder.scrollTop;
+  const anzahl = n => { while (s.werte.length < n) s.werte.push(VS.art === 'graph' ? [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].find(b => !s.werte.includes(b)) : ''); s.werte.length = n; }, haken = (k, t) => { const i = vel('input', { type: 'checkbox', checked: s[k], onchange: () => { s[k] = i.checked; neu(); } }); return vel('label', { className: 'haken' }, i, t); };
+  const reihe = (name, l, jetzt, tun) => { const r = vel('div', { className: 'wahlreihe' }, ...l.map(([w, t]) => { const b = vel('button', { type: 'button', textContent: t, onclick: () => { tun(w); neu(); } }); b.setAttribute('aria-pressed', w === jetzt); return b; })); r.setAttribute('role', 'group'); r.setAttribute('aria-label', name); return r; };
+  const eingaben = s.werte.map((w, i) => { const nr = a.null ? i : i + 1, e = vel('input', { type: 'text', value: w, spellcheck: false, autocomplete: 'off', oninput: () => {
+      /* mehrere Werte auf einmal: 3, 8, 15 füllt die nächsten Felder */
+      const teile = e.value.split(/[,;\n\t]\s*/); if (teile.length > 1 && !/^\d+,\d*$/.test(e.value)) { teile.forEach((t, k) => { if (i + k < a.max) { if (i + k >= s.werte.length) s.werte.push(''); s.werte[i + k] = t.trim(); } }); neu(Math.min(i + teile.length, a.max) - 1); return; } s.werte[i] = e.value; vschau(); },
+    onkeydown: v => { if (v.key !== 'Enter' || v.isComposing) return; v.preventDefault(); if (i + 1 >= s.werte.length && i + 1 < a.max) { anzahl(i + 2); neu(i + 1); } else felder.querySelectorAll('.wert input')[i + 1]?.focus(); } }); e.setAttribute('aria-label', `Wert ${nr}`); return vel('label', { className: 'wert' }, vel('span', { textContent: nr }), e); });
+  const teile = [];
+  if (a.op) teile.push(reihe('Was soll das Bild zeigen?', a.op.map((t, i) => [['', 'ein', 'aus'][i], t]), s.op, w => s.op = w));
+  if (VS.art === 'baum') teile.push(reihe('Aufbau', [[true, 'Suchbaum'], [false, 'Frei angeordnet']], s.sortiert, w => s.sortiert = w));
+  teile.push(vel('section', {}, vel('div', { className: 'kopfzeile' }, vel('h2', { textContent: a.titel }), vzaehler('Anzahl', s.werte.length, 1, a.max, n => { anzahl(n); neu(); })), vel('div', { className: 'werte' }, ...eingaben),
+    vel('p', { textContent: VS.art === 'baum' ? s.sortiert ? 'Die Werte werden der Reihe nach einsortiert: Kleinere kommen nach links, größere nach rechts.' : 'Von oben nach unten, je Ebene von links nach rechts. Ein leeres Feld lässt den Platz frei.' : ({ stapel: 'Nummer 1 wurde zuerst abgelegt und liegt unten. ', schlange: 'Nummer 1 war zuerst da und steht vorne. ' }[VS.art] ?? '') + 'Mit Enter geht es zum nächsten Feld. Du kannst auch mehrere Werte mit Komma eingeben.' })));
+  if (s.op) { // Position und neuer Wert
+    const sek = vel('section', {}, vel('h2', { textContent: a.op[s.op === 'ein' ? 1 : 2] })), n = s.werte.length;
+    if (s.op === 'ein') { const e = vel('input', { type: 'text', value: s.neu, spellcheck: false, autocomplete: 'off', oninput: () => { s.neu = e.value; vschau(); } }); sek.append(vel('label', { className: 'zeile' }, 'Neuer Wert', e)); }
+    if (VS.art === 'liste') { const bis = s.op === 'ein' ? n + 1 : n; s.pos = Math.max(1, Math.min(bis, s.pos)); sek.append(vel('div', { className: 'zeile' }, s.op === 'ein' ? 'Wird Knoten Nummer' : 'Knoten Nummer', vzaehler('Nummer', s.pos, 1, bis, w => { s.pos = w; neu(); }))); }
+    else if (s.op === 'aus') sek.append(vel('p', { textContent: VS.art === 'stapel' ? 'Entnommen wird das oberste Element.' : 'Entnommen wird das vorderste Element.' }));
+    teile.push(sek);
+  }
+  if (VS.art === 'graph') { const t = vel('textarea', { value: s.kanten, spellcheck: false, autocapitalize: 'off', oninput: () => { s.kanten = t.value; vschau(); } }); t.setAttribute('aria-label', 'Kanten'); teile.push(vel('section', {}, vel('h2', { textContent: 'Kanten' }), t, vel('p', { textContent: 'A-B verbindet A und B, A->B zeichnet einen Pfeil. Ein Gewicht schreibst du dahinter: A-B 5. Trenne mit Komma oder neuer Zeile.' }))); }
+  const mehr = vel('section', {}); if (a.namen) mehr.append(haken('namen', a.namen));
+  if (VS.art === 'liste' && !s.op) mehr.append(haken('anker', 'Anker zeichnen'), vel('div', { className: 'zeile' }, 'Knoten pro Zeile', vzaehler('Knoten pro Zeile', s.pro, 1, 10, w => { s.pro = w; neu(); }))); if (mehr.childElementCount) teile.push(mehr);
+  felder.replaceChildren(...teile); felder.scrollTop = hoehe; if (fokus !== undefined) { const e = felder.querySelectorAll('.wert input')[fokus]; e?.focus(); e?.setSelectionRange(e.value.length, e.value.length); }
+}
+function varten() { for (const b of $('varten').children) b.setAttribute('aria-pressed', b.dataset.a === VS.art); vfelder(); $('vfelder').scrollTop = 0; vschau(); }
+for (const [k, a] of Object.entries(VART)) { const b = vel('button', { type: 'button', innerHTML: `<svg viewBox="0 0 44 28" aria-hidden="true">${a.bild}</svg>${a.name}`, onclick: () => { VS.art = k; varten(); } }); b.dataset.a = k; $('varten').append(b); }
+$('vorlage').onclick = () => { beendeText(); setzeWerkzeug('wahl'); varten(); $('vorlagen').showModal(); $('varten').querySelector('[aria-pressed=true]').focus(); };
+$('vab').onclick = () => $('vorlagen').close();
+$('vein').onclick = () => {
+  const Q = vjetzt(), q = grenzen(Q, mass), leerBlatt = !D.formen.length && !D.linien.length, g = grenzen(D, mass), auf5 = w => Math.round(w / 5) * 5; $('vorlagen').close();
+  /* unter das Vorhandene, linksbündig */
+  wahl = kopiere(Q, [...Q.formen.filter(f => f.in === null && !f.an).map(f => f.id), ...Q.linien.map(l => l.id)], D, leerBlatt ? 0 : auf5(g.x - q.x), leerBlatt ? 0 : auf5(g.y + g.h + 40 - q.y), neueId); merke(); $('alles').click();
+};
+/* Zusätzliche Eigenschaften für Pfeile: Nummer und durchgestrichen */
+function vlinien(L, gruppe, knopf) {
+  const alle = D.linien.map(l => l.nr ?? 0), an = L.every(l => l.nr), eine = L.length === 1 && an ? L[0] : null, schritt = d => () => { eine.nr = Math.max(1, Math.min(99, eine.nr + d)); merke(); };
+  gruppe('Nummer', knopf('<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 9.500l2.500-2v9"/></svg>', an ? 'Nummer entfernen' : 'Nummerieren', () => { if (an) L.forEach(l => delete l.nr); else { let n = Math.max(0, ...alle); L.forEach(l => l.nr ??= Math.min(99, ++n)); } merke(); }, an), ...(eine ? [knopf('−', 'Kleinere Nummer', schritt(-1)), knopf('+', 'Größere Nummer', schritt(1))] : []));
+  const x = L.every(l => l.kreuz); gruppe('', knopf('<svg viewBox="0 0 24 24"><path d="M2 12h20" /><path d="M7 7l10 10M17 7L7 17" stroke="#c62828" stroke-width="2.6"/></svg>', 'Durchstreichen', () => { L.forEach(l => { if (x) delete l.kreuz; else l.kreuz = true; }); merke(); }, x));
+}
+</script>
+</body>
+</html>

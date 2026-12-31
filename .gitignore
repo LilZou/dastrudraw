@@ -3,8 +3,16 @@
 !/.gitignore
 !/README.md
 !/LICENSE
-!/dastrudraw.html
+!/DaStruDraw-Klausur.html
+!/DaStruDraw.html
+!/vorlagen/
+!/vorlagen/bauen.py
+!/vorlagen/dialog.html
+!/vorlagen/kern.js
+!/vorlagen/oberflaeche.js
+!/vorlagen/stil.css
 !/index.html
+!/404.html
 !/icon.svg
 !/icon.png
 !/tests/
