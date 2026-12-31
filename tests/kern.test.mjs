@@ -110,3 +110,4 @@ test('Größe ändern: neben Text und freiem Platz bleibt das Innere stehen, Ges
   D = { formen: [F('p', 'r', 0, 0, 200, 60), F('a', 'r', 10, 10, 60, 40, { in: 'p' })], linien: [] }; K.aendereGroesse(D, D.formen[0], 0, 0, 300, 90); assert.deepEqual(lage(D.formen[1]), [10, 10, 60, 40]);
   D = { formen: [F('p', 'r', 0, 0, 140, 100), F('a', 'r', 10, 10, 120, 80, { in: 'p' }), F('i', 'r', 20, 20, 100, 60, { in: 'a' })], linien: [] }; K.aendereGroesse(D, D.formen[0], 0, 0, 240, 200); assert.deepEqual(lage(D.formen[2]), [20, 20, 200, 160]);
 });
+test('Version steht genau einmal als Datum in der Fußzeile', () => assert.equal(html.match(/<span class="version">Version \d\d\.\d\d\.\d{4}(-\d+)?<\/span>/g)?.length, 1));

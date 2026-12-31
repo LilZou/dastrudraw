@@ -28,8 +28,9 @@ button[aria-pressed=true] { background:var(--blau); color:#fff; } .haupt { backg
 #eigen { position:absolute; left:10px; right:10px; bottom:14px; width:fit-content; margin:0 auto; display:flex; flex-wrap:wrap; justify-content:center; gap:4px 14px; padding:6px 12px; background:var(--leiste); border:1px solid var(--rand); border-radius:14px; box-shadow:0 3px 14px #22304a2e; }
 #eigen .gruppe > span { font-size:14px; color:var(--leise); margin-right:2px; } .farbe { min-width:36px; min-height:44px; padding:0; } .farbe i { width:24px; height:24px; border-radius:50%; border:1.5px solid #7c8899; } .farbe[aria-pressed=true] { background:none; } .farbe[aria-pressed=true] i { outline:3px solid var(--blau); outline-offset:2px; }
 #zoom { position:absolute; right:12px; top:12px; display:flex; flex-direction:column; background:var(--leiste); border:1px solid var(--rand); border-radius:10px; } #groesser, #kleiner { font-size:23px; }
-footer { display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px 18px; padding:5px max(14px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left)); font-size:14px; color:var(--leise); background:var(--leiste); border-top:1px solid var(--rand); } footer a { color:inherit; margin-left:12px; }
-@media (max-width:1480px) { .kurz span { display:none; } } @media (max-width:640px) { header { gap:4px 6px; } h1 { font-size:18px; } button { padding:0 8px; } #werkzeuge { order:3; width:100%; justify-content:space-between; } #werkzeuge span { display:none; } #hilfe { display:none; } }
+footer { display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px 18px; padding:5px max(14px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left)); font-size:14px; color:var(--leise); background:var(--leiste); border-top:1px solid var(--rand); } footer a { color:inherit; } footer a, .version { display:inline-block; margin-left:8px; }
+#meldung { position:absolute; left:50%; top:14px; transform:translateX(-50%); width:max-content; max-width:min(520px,calc(100% - 150px)); padding:11px 18px; border-radius:10px; background:#22304a; color:#fff; text-align:center; text-wrap:balance; font-weight:600; box-shadow:0 4px 16px #22304a55; pointer-events:none; z-index:2; }
+@media (max-width:1480px) { .kurz span { display:none; } } @media (max-width:640px) { header { gap:4px 6px; } footer a, footer .version { margin:0 8px 0 0; } .kurz { gap:0; } .kurz button { min-width:38px; padding:0 5px; gap:3px; white-space:nowrap; } h1 { font-size:18px; } button { padding:0 8px; } .rechts { margin-left:0; flex-wrap:wrap; } #werkzeuge { order:3; width:100%; justify-content:space-between; } #werkzeuge span { display:none; } #hilfe { display:none; } }
 </style>
 </head>
 <body>
@@ -45,8 +46,9 @@ footer { display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px 18
   <textarea id="eingabe" rows="1" hidden spellcheck="false" aria-label="Beschriftung"></textarea>
   <div id="zoom"><button id="groesser" aria-label="Vergrößern">+</button><button id="kleiner" aria-label="Verkleinern">−</button><button id="alles" aria-label="Ganze Zeichnung zeigen" title="Ganze Zeichnung zeigen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div>
   <div id="eigen" hidden></div>
+  <div id="meldung" role="status" hidden></div>
 </div>
-<footer><span id="hilfe" role="status"></span><span>© 2026 Patrick Hetzel<a href="https://maphinf.de">MaPhInf</a><a href="https://maphinf.de/impressum.html">Impressum</a><a href="https://maphinf.de/datenschutz.html">Datenschutz</a></span></footer>
+<footer><span id="hilfe" role="status"></span><span>© 2026 Patrick Hetzel <span class="version">Version 31.12.2026</span> <a href="https://maphinf.de">MaPhInf</a> <a href="https://maphinf.de/impressum.html">Impressum</a> <a href="https://maphinf.de/datenschutz.html">Datenschutz</a></span></footer>
 <input type="file" id="datei" accept=".svg,image/svg+xml" hidden>
 <script id="kern">
 'use strict';
@@ -523,7 +525,7 @@ async function gib(blob, endung) { // auf Tablets über das Teilen-Menü, sonst 
   if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
-function melde(t) { $('hilfe').textContent = t; clearTimeout(melde.uhr); melde.uhr = setTimeout(() => $('hilfe').textContent = WERKZEUGE[werkzeug][2], 6000); }
+function melde(t) { const m = $('meldung'); m.hidden = false; m.textContent = t; clearTimeout(melde.uhr); melde.uhr = setTimeout(() => m.hidden = true, 6000); }
 $('alssvg').onclick = () => { beendeText(); gib(new Blob([alsSvg(D, mass)], { type: 'image/svg+xml' }), 'svg'); }; $('alspng').onclick = async () => { beendeText(); gib(await alsPng(), 'png'); };
 $('kopieren').onclick = async () => {
   beendeText(); const b = $('kopieren'), sag = t => { b.textContent = t; clearTimeout(b.uhr); b.uhr = setTimeout(() => b.textContent = 'Bild kopieren', 2500); };
