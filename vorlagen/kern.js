@@ -133,4 +133,4 @@ function vorlageGraph(o, mass) {
   }
   Q.hinweise = hinweise; return Q;
 }
-const VORLAGEN = { liste: vorlageListe, array: vorlageArray, stapel: vorlageStapel, schlange: vorlageSchlange, baum: vorlageBaum, graph: vorlageGraph };
+const VORLAGEN = { array: vorlageArray, liste: vorlageListe, stapel: vorlageStapel, schlange: vorlageSchlange, baum: vorlageBaum, graph: vorlageGraph };

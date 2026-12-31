@@ -1,13 +1,13 @@
 'use strict';
 /* ---------- Vorlagen: Fenster mit Vorschau ---------- */
 const VART = {
-  liste: { name: 'Liste', bild: '<path d="M2 9h14v10H2zM11 9v10M16 14h11M24 11l3 3-3 3M28 9h14v10H28zM37 9v10"/>', titel: 'Daten der Knoten', max: 16, op: ['Fertige Liste', 'Einfügen', 'Löschen'], namen: 'Knoten beschriften' },
   array: { name: 'Array', bild: '<path d="M2 9h40v10H2zM12 9v10M22 9v10M32 9v10"/>', titel: 'Inhalt der Felder', max: 20, null: true, namen: 'Index anzeigen' },
+  liste: { name: 'Liste', bild: '<path d="M2 9h14v10H2zM11 9v10M16 14h11M24 11l3 3-3 3M28 9h14v10H28zM37 9v10"/>', titel: 'Daten der Knoten', max: 16, op: ['Fertige Liste', 'Einfügen', 'Löschen'], namen: 'Knoten beschriften' },
   stapel: { name: 'Stapel', bild: '<path d="M12 3v22h20V3M15 18h14v4H15zM15 11h14v4H15z"/>', titel: 'Elemente', max: 12, op: ['Fertiger Stapel', 'PUSH', 'POP'], namen: 'Beschriften' },
   schlange: { name: 'Schlange', bild: '<path d="M4 5h8v13H4zM16 5h8v13h-8zM28 5h8v13h-8zM2 23h38M37 20l3 3-3 3"/>', titel: 'Elemente', max: 12, op: ['Fertige Schlange', 'ENQUEUE', 'DEQUEUE'], namen: 'Beschriften' },
   baum: { name: 'Baum', bild: '<circle cx="22" cy="6" r="4"/><circle cx="11" cy="21" r="4"/><circle cx="33" cy="21" r="4"/><path d="M20 10l-7 8M24 10l7 8"/>', titel: 'Inhalt der Knoten', max: 31, namen: 'Höhen anzeigen' },
   graph: { name: 'Graph', bild: '<circle cx="8" cy="7" r="4"/><circle cx="34" cy="7" r="4"/><circle cx="21" cy="22" r="4"/><path d="M12 7h18M11 10l7 9M31 10l-7 9"/>', titel: 'Namen der Knoten', max: 14 } };
-const VS = { art: 'liste',
+const VS = { art: 'array',
   liste: { werte: ['Anna', 'Ben', 'Cem'], namen: true, anker: true, pro: 4, op: '', neu: 'Neu', pos: 2 }, array: { werte: ['12', '7', '25', '3', '18'], namen: true }, stapel: { werte: ['A', 'B', 'C'], namen: true, op: '', neu: 'D' }, schlange: { werte: ['A', 'B', 'C'], namen: true, op: '', neu: 'D' },
   baum: { werte: ['8', '3', '10', '1', '6', '14'], sortiert: true, namen: false }, graph: { werte: ['A', 'B', 'C', 'D', 'E'], kanten: 'A-B 3, B-C 2, B-D 1, C-E 4, D-E 1' } };
 const vjetzt = () => VORLAGEN[VS.art](VS[VS.art], mass), vel = (tag, mehr = {}, ...k) => { const e = Object.assign(document.createElement(tag), mehr); e.append(...k); return e; };
@@ -47,11 +47,11 @@ $('vab').onclick = () => $('vorlagen').close();
 $('vein').onclick = () => {
   const Q = vjetzt(), q = grenzen(Q, mass), leerBlatt = !D.formen.length && !D.linien.length, g = grenzen(D, mass), auf5 = w => Math.round(w / 5) * 5; $('vorlagen').close();
   /* unter das Vorhandene, linksbündig */
-  wahl = kopiere(Q, [...Q.formen.filter(f => f.in === null && !f.an).map(f => f.id), ...Q.linien.map(l => l.id)], D, leerBlatt ? 0 : auf5(g.x - q.x), leerBlatt ? 0 : auf5(g.y + g.h + 40 - q.y), neueId); merke(); $('alles').click();
+  kopiere(Q, [...Q.formen.filter(f => f.in === null && !f.an).map(f => f.id), ...Q.linien.map(l => l.id)], D, leerBlatt ? 0 : auf5(g.x - q.x), leerBlatt ? 0 : auf5(g.y + g.h + 40 - q.y), neueId);
+  wahl = []; merke(); $('alles').click(); // nichts auswählen, sonst verdeckt die Leiste am Handy die neue Zeichnung
 };
-/* Zusätzliche Eigenschaften für Pfeile: Nummer und durchgestrichen */
+/* Zusätzliche Eigenschaften für Pfeile: Nummer */
 function vlinien(L, gruppe, knopf) {
   const alle = D.linien.map(l => l.nr ?? 0), an = L.every(l => l.nr), eine = L.length === 1 && an ? L[0] : null, schritt = d => () => { eine.nr = Math.max(1, Math.min(99, eine.nr + d)); merke(); };
   gruppe('Nummer', knopf('<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 9.500l2.500-2v9"/></svg>', an ? 'Nummer entfernen' : 'Nummerieren', () => { if (an) L.forEach(l => delete l.nr); else { let n = Math.max(0, ...alle); L.forEach(l => l.nr ??= Math.min(99, ++n)); } merke(); }, an), ...(eine ? [knopf('−', 'Kleinere Nummer', schritt(-1)), knopf('+', 'Größere Nummer', schritt(1))] : []));
-  const x = L.every(l => l.kreuz); gruppe('', knopf('<svg viewBox="0 0 24 24"><path d="M2 12h20" /><path d="M7 7l10 10M17 7L7 17" stroke="#c62828" stroke-width="2.6"/></svg>', 'Durchstreichen', () => { L.forEach(l => { if (x) delete l.kreuz; else l.kreuz = true; }); merke(); }, x));
 }

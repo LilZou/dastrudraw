@@ -4,7 +4,7 @@ Zeichenprogramm für den Informatikunterricht, um Datenstrukturen darzustellen u
 
 | Fassung | Datei | Wofür |
 |---|---|---|
-| **DaStruDraw** | `DaStruDraw.html` | Für Lehrkräfte und Unterricht. Vorlagen für verkettete Liste, Array, Stapel, Schlange, Baum und Graph: Daten eingeben, das Bild entsteht von selbst und lässt sich danach frei ändern. Einfügen und Löschen in Listen mit nummerierten Pfeilen. |
+| **DaStruDraw** | `DaStruDraw.html` | Für Lehrkräfte und Unterricht. Vorlagen für Array, verkettete Liste, Stapel, Schlange, Baum und Graph: Daten eingeben, das Bild entsteht von selbst und lässt sich danach frei ändern. Einfügen und Löschen in Listen mit nummerierten Pfeilen. |
 | **DaStruDraw Klausur** | `DaStruDraw-Klausur.html` | Für SuS in Prüfungen. Nur Rechtecke, Kreise, Text, Linien und Pfeile, ohne Vorlagen und ohne Fachbegriffe in der Oberfläche. |
 
 Beide Fassungen öffnen die Zeichnungen der jeweils anderen.

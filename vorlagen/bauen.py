@@ -21,7 +21,7 @@ ersetze('Für offline herunterladen</a>', 'Für offline herunterladen</a> <a cla
 ersetze("'dastrudraw'", "'dastrudraw-vorlagen'", 2)  # eigener Zwischenspeicher
 ersetze('@media (max-width:1580px)', '@media (max-width:1700px)')  # Platz für den Knopf „Vorlage“
 ersetze('</style>', lies('stil.css') + '</style>')
-ersetze('aria-label="Werkzeug"></div>', 'aria-label="Werkzeug"></div>\n  <button id="vorlage" class="oberhalb" title="Liste, Array, Stapel, Schlange, Baum oder Graph einfügen">Vorlage …</button>')
+ersetze('aria-label="Werkzeug"></div>', 'aria-label="Werkzeug"></div>\n  <button id="vorlage" class="oberhalb" title="Array, Liste, Stapel, Schlange, Baum oder Graph einfügen">Vorlage …</button>')
 ersetze('Ziehe eine Form von oben hierher. Oder wähle sie oben aus und klicke hier.', 'Wähle oben „Vorlage …“ oder ziehe eine Form hierher.')
 ersetze('<input type="file"', lies('dialog.html') + '<input type="file"')
 ersetze("\n  if (t.some(o => o.text)) gruppe('Schrift'", "\n  if (L.length && !F.length) vlinien(L, gruppe, knopf);\n  if (t.some(o => o.text)) gruppe('Schrift'")
