@@ -46,6 +46,7 @@ dialog { width:min(1080px,calc(100vw - 24px)); max-width:none; height:min(760px,
 #vform { height:100%; display:grid; grid-template:auto minmax(0,1fr) auto / minmax(330px,42%) minmax(0,1fr); }
 #varten { grid-column:1/-1; display:grid; grid-template-columns:repeat(6,1fr); gap:6px; padding:12px 14px; border-bottom:1px solid var(--rand); } #varten button { flex-direction:column; gap:2px; padding:6px 4px; border-color:var(--rand); font-size:15px; } #varten svg { width:46px; height:28px; stroke-width:1.7; } #varten button[aria-pressed=true] { border-color:transparent; }
 #vfelder { overflow:auto; padding:14px 16px 20px; border-right:1px solid var(--rand); display:flex; flex-direction:column; gap:16px; }
+#vfelder > * { flex:none; } /* sonst drückt wenig Höhe die Schaltflächen zusammen, statt zu scrollen */
 #vfelder h2 { font-size:16px; margin-bottom:6px; } #vfelder p { font-size:14px; color:var(--leise); margin-top:6px; }
 .kopfzeile { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:6px; } .kopfzeile h2 { margin:0 !important; }
 .zaehler { display:inline-flex; align-items:center; } .zaehler button { border-color:var(--rand); font-size:21px; } .zaehler output { min-width:40px; text-align:center; font-weight:600; font-variant-numeric:tabular-nums; }
@@ -56,6 +57,8 @@ dialog input[type=text], dialog textarea { width:100%; min-width:0; min-height:4
 #vschau { min-width:0; min-height:0; background:#fff; display:flex; flex-direction:column; } #vschau svg { flex:1; min-height:0; width:100%; padding:16px; } #vhinweis { padding:8px 14px; background:#fff1c2; color:#4d3a00; font-size:15px; }
 #vfuss { grid-column:1/-1; display:flex; justify-content:flex-end; gap:10px; padding:10px 14px; border-top:1px solid var(--rand); } #vfuss button { padding:0 18px; } #vab { border-color:var(--rand); }
 @media (max-width:760px) { #vform { grid-template:auto 30% minmax(0,1fr) auto / minmax(0,1fr); } #varten { grid-template-columns:repeat(3,1fr); padding:8px; } #varten svg { height:20px; } #vschau { order:1; border-bottom:1px solid var(--rand); } #vschau svg { padding:8px; } #vfelder { order:2; border-right:0; } #vfuss { order:3; } }
+/* Handy im Querformat: Eingabe und Vorschau nebeneinander, oben und unten so flach wie möglich */
+@media (max-height:520px) and (min-width:560px) { dialog { height:calc(100dvh - 8px); width:calc(100vw - 16px); } #vform { grid-template:auto minmax(0,1fr) auto / minmax(270px,46%) minmax(0,1fr); } #varten { grid-template-columns:repeat(6,1fr); padding:6px 10px; } #varten svg { display:none; } #varten button { min-height:40px; } #vschau { order:2; border-bottom:0; } #vschau svg { padding:8px; } #vfelder { order:1; padding:10px 12px; border-right:1px solid var(--rand); } #vfuss { order:3; padding:5px 10px; } }
 </style>
 </head>
 <body>
@@ -74,7 +77,7 @@ dialog input[type=text], dialog textarea { width:100%; min-width:0; min-height:4
   <div id="eigen" hidden></div>
   <div id="meldung" role="status" hidden></div>
 </div>
-<footer><span id="hilfe" role="status"></span><span>© 2026 Patrick Hetzel <span class="version">Version 31.12.2026-4</span> <a class="netz laden" href="DaStruDraw.html" download="DaStruDraw.html" title="Eine einzige Datei, läuft per Doppelklick ohne Internet und ohne Installation">Für offline herunterladen</a> <a class="netz" href="DaStruDraw-Klausur.html" title="Ohne Vorlagen und Fachbegriffe, damit SuS selbst zeichnen">Klausurfassung</a> <a href="https://maphinf.de">MaPhInf</a> <a href="https://maphinf.de/impressum.html">Impressum</a> <a href="https://maphinf.de/datenschutz.html">Datenschutz</a></span></footer>
+<footer><span id="hilfe" role="status"></span><span>© 2026 Patrick Hetzel <span class="version">Version 31.12.2026-5</span> <a class="netz laden" href="DaStruDraw.html" download="DaStruDraw.html" title="Eine einzige Datei, läuft per Doppelklick ohne Internet und ohne Installation">Für offline herunterladen</a> <a class="netz" href="DaStruDraw-Klausur.html" title="Ohne Vorlagen und Fachbegriffe, damit SuS selbst zeichnen">Klausurfassung</a> <a href="https://maphinf.de">MaPhInf</a> <a href="https://maphinf.de/impressum.html">Impressum</a> <a href="https://maphinf.de/datenschutz.html">Datenschutz</a></span></footer>
 <dialog id="vorlagen" aria-label="Vorlage einfügen"><div id="vform">
   <div id="varten" role="group" aria-label="Datenstruktur"></div>
   <div id="vfelder"></div>
